@@ -11,7 +11,9 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | Junio 2026 · C11 | Desenrollado con dos acumuladores, 21 ciclos y aceleración de 2,28 | Cambia lo que se guarda en memoria. Conservando el resultado: 24 ciclos cada dos iteraciones y aceleración de 2 | Alta |
 | Junio 2026 · C8 | «6 bits de desplazamiento y 6 de vía» en L2 | Son 6 y 10. El resultado final, 24 bits de etiqueta, es correcto | Alta |
 | Junio 2025 · P5 | `while (k.fetch_add(1) == 1) {}` | Deja entrar a dos hilos: el segundo intento devuelve 2 y sale del bucle. Tiene que comparar con `!= 0` | Alta |
-| Enero 2025 · P2 d | 33 ciclos por vuelta con factor 4 | Válido, pero se puede bajar a 30. Los desplazamientos 10016 y 20016 tendrían que ser 1016 y 2016 | Alta |
+| Junio 2025 · P3 a | La segunda vuelta empieza en el ciclo 24 | `bne` termina ID en el 24, así que se capta en el 25. El apartado b sigue esa regla (17 y 18). El resto de la tabla coincide | Alta |
+| Enero 2026 · C7 | «Se reduce a la mitad» y «fracción mejorable de 0.05» | La mejora es 4 y la fracción de tiempo, 1/6, que es lo que usa el cálculo. El resultado, 1,143, es correcto | Alta |
+| Enero 2025 · P2 d | 33 ciclos por vuelta con factor 4 | Válido, pero se puede bajar a 30. Erratas en los desplazamientos: 10016, 20016, 10024, 20024, 30016 y 30024 | Alta |
 | Enero 2025 · P2 c | Factor máximo 4 | Con 16 registros caben 5 copias y 100 es múltiplo de 5. Es 4 si solo valen potencias de 2 | Media |
 | Enero 2026 · C9 | «La tasa de aciertos global sigue siendo 1/8» | Es la tasa de **fallos** | Alta |
 
@@ -31,7 +33,8 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | E3_4 · ej. 1.4 | La bifurcación retrasada tarda 13 ciclos | Su propia tabla termina en el 14 | Alta |
 | E3_3 | 60 % «del tiempo de instrucción» | La solución lo usa como porcentaje de instrucciones | Media |
 | L3_5 · 13 | (0,2) usa el salto anterior y (1,2) los dos últimos | (0,2) no usa historia y (1,2) usa uno | Alta |
-| L3_5 · 22 | 9 ciclos por iteración | Usando la ranura del salto se llega a 7 | Alta |
+| L3_5 · 22 | 9 ciclos por iteración | Correcto, pero mejorable: usando la ranura del salto se llega a 7 | No es un error |
+| L3_4 · 18 | 3 etapas para el destino y 1 para la condición | La tabla de la 19 usa 2 y 3 ciclos | Media |
 | L3_1 · 15 | Se solapan IF y WB | Son ID y WB, como en L3_2 | Alta |
 | L3_7 · 17 y 18 | F0 lo produce `subd` | Lo produce `divd` | Alta |
 

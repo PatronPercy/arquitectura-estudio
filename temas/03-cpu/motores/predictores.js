@@ -33,8 +33,8 @@
     return { pasos, fallos, tasa: fallos / pasos.length, tabla };
   };
   /** Torneo: local de 2 bits frente a global (m,2), con selector de 2 bits por salto (empieza a favor del local) */
-  m.torneo = function (ev, { hist = 2 } = {}) {
-    const L = m.predictor(ev, { tipo: 2 }), G = m.predictor(ev, { tipo: 2, hist }), sel = {}; let f = 0;
+  m.torneo = function (ev, { hist = 2, ini } = {}) {
+    const L = m.predictor(ev, { tipo: 2, ini }), G = m.predictor(ev, { tipo: 2, hist, ini }), sel = {}; let f = 0;
     const pasos = ev.map((v, i) => { const s = sel[v.pc] == null ? 0 : sel[v.pc], l = L.pasos[i], q = G.pasos[i], usa = s >= 2 ? 'global' : 'local', ok = (usa === 'global' ? q : l).ok; if (!ok) f++; if (l.ok !== q.ok) sel[v.pc] = Math.max(0, Math.min(3, s + (q.ok ? 1 : -1))); return { pc: v.pc, real: v.t, l: l.ok, g: q.ok, usa, ok, sel: s }; });
     return { pasos, fallos: f, tasa: f / ev.length, local: L.fallos, global: G.fallos };
   };

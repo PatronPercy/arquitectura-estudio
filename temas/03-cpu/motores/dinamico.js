@@ -5,10 +5,10 @@
 (function (g) {
   'use strict';
   const m = g.AE.m;
-  m.DIN = { sum: 2, res: 2, mul: 3, div: 4, mem: 1, salto: 1, nSum: 1, nRes: 1, nMul: 1, nDiv: 1, nMem: 0, rSum: 3, rRes: 3, rMul: 2, rDiv: 2, rMem: 4, rSalto: 2, rob: 16, cdb: 0, commit: 0, salto_: 'calcular', vueltas: 1, esperaSalto: false };
-  const TIPO = c => c === 'carga' || c === 'alm' ? 'mem' : c === 'nop' ? 'sum' : c;
-  const Tit = { sum: 'Sum', res: 'Res', mul: 'Mul', div: 'Div', mem: 'Mem', salto: 'Salto' };
-  const uds = (cfg, t) => t === 'salto' ? 1 : cfg['n' + Tit[t]];
+  m.DIN = { nop: 1, sum: 2, res: 2, mul: 3, div: 4, mem: 1, salto: 1, nSum: 1, nRes: 1, nMul: 1, nDiv: 1, nMem: 0, rSum: 3, rRes: 3, rMul: 2, rDiv: 2, rMem: 4, rSalto: 2, rob: 16, cdb: 0, commit: 0, salto_: 'calcular', vueltas: 1, esperaSalto: false };
+  const TIPO = c => c === 'carga' || c === 'alm' ? 'mem' : c;
+  const Tit = { sum: 'Sum', res: 'Res', mul: 'Mul', div: 'Div', mem: 'Mem', salto: 'Salto', nop: 'Nop' };
+  const uds = (cfg, t) => t === 'salto' ? 1 : t === 'nop' ? 0 : cfg['n' + Tit[t]];
   const celda = (c, k, e, x) => { c[k] = { e, x: x || e }; };
 
   // ───────────────────────── Marcador ─────────────────────────
@@ -16,7 +16,7 @@
     cfg = { ...m.DIN, ...cfg };
     const { traza, recortada } = m.ejecutar(prog, { valores: cfg.valores, salto: cfg.salto_, vueltas: cfg.vueltas });
     const filas = [], motivos = [];
-    let est = { p: null, w: {}, lect: [], uf: {}, ifMin: 1, trasSalto: 0, almac: [] };
+    let est = { p: null, w: {}, lect: [], uf: {}, ifMin: 1, trasSalto: 0, almac: [] };  // almac: accesos a memoria ya planificados
     const copia = e => ({ ...e, w: { ...e.w }, lect: e.lect.slice(), uf: Object.fromEntries(Object.entries(e.uf).map(([k, v]) => [k, v.slice()])), almac: e.almac.slice() });
 
     function plan(s, e) {
@@ -41,8 +41,8 @@
       if (e.trasSalto && cfg.esperaSalto && T.EX <= e.trasSalto) { pon('RO', T.EX, e.trasSalto, 'espera a que se resuelva el salto'); T.EX = e.trasSalto + 1; }
       if (t === 'mem') {
         T.EXf = T.EX; T.M = T.EX + 1;
-        for (const a of e.almac) if (a.s.dir === s.dir && a.Mf >= T.M) { pon('EX', T.M, a.Mf, 'espera a un almacenamiento anterior en la misma dirección'); T.M = a.Mf + 1; }
-        T.Mf = T.M + cfg.mem - 1; T.WB = T.Mf + 1; if (s.clase === 'alm') e.almac.push(T);
+        for (const a of e.almac) if ((a.s.clase === 'alm' || s.clase === 'alm') && a.s.dir === s.dir && a.Mf >= T.M) { pon('EX', T.M, a.Mf, `espera a que «${a.s.texto}» acceda antes a la misma dirección`); T.M = a.Mf + 1; }
+        T.Mf = T.M + cfg.mem - 1; T.WB = T.Mf + 1; e.almac.push(T);
       } else { T.EXf = T.EX + cfg[t] - 1; T.WB = T.EXf + 1; }
       T.WBf = T.WB; let war = null;
       if (s.dest) for (const l of e.lect) if (l.s.fuentes.includes(s.dest) && l.ROf + 1 > T.WBf) { T.WBf = l.ROf + 1; war = l; }
@@ -84,7 +84,7 @@
     for (const { T } of r.filas) {
       if (T.mala && t > T.tope) continue;
       if (t >= T.ISf && t <= T.WBf) {
-        const f = T.s.fuentes, q = f.map(x => T.q[x] && T.q[x].WBf >= t && T.q[x].WBf > T.ISf - 1 ? T.q[x] : null);
+        const f = m.operandos(T.s).filter(x => x[0] !== '#'), q = f.map(x => T.q[x] && T.q[x].WBf >= t && T.q[x].WBf > T.ISf - 1 ? T.q[x] : null);
         ufs.push({ uf: T.uf, op: T.s.op, Fi: T.s.dest || '', Fj: f[0] || '', Fk: f[1] || '', Qj: q[0] ? q[0].uf : '', Qk: q[1] ? q[1].uf : '', Rj: f[0] ? (t > T.ROf ? 'leído' : q[0] ? 'no' : 'sí') : '', Rk: f[1] ? (t > T.ROf ? 'leído' : q[1] ? 'no' : 'sí') : '', fase: t < T.RO ? 'IS' : t < T.EX ? 'RO' : t <= T.EXf ? 'EX' : t < T.WB ? 'M' : 'WB' });
         if (T.s.dest) regs[T.s.dest] = T.uf;
       }
@@ -205,7 +205,7 @@
     for (const { T: x } of r.filas) {
       if (x.IS == null || x.IS > t || (x.can && t >= x.can)) continue;
       if (x.WB == null || x.WB >= t) {
-        const f = x.s.fuentes, v = f.map(q => { const p = x.prod[q]; return !p ? { v: q } : p.WB != null && p.WB <= t ? { v: `${q} ← ${et(p)}` } : { q: et(p) }; });
+        const f = m.operandos(x.s), v = f.map(q => { const p = x.prod[q]; return !p ? { v: q.replace('#', '') } : p.WB != null && p.WB <= t ? { v: `${q} ← ${et(p)}` } : { q: et(p) }; });
         est.push({ uf: x.uf, op: x.s.op, Vj: v[0] ? v[0].v || '' : '', Vk: v[1] ? v[1].v || '' : '', Qj: v[0] ? v[0].q || '' : '', Qk: v[1] ? v[1].q || '' : '', A: x.esMem ? (x.EXf != null && x.EXf <= t ? x.s.dir : 'sin calcular') : '', fase: x.EX == null || x.EX > t ? 'espera' : x.WB === t ? 'WB' : x.M != null && x.M <= t ? 'M' : 'EX', x });
       }
       if (spec && (x.C == null || x.C >= t)) rob.push({ n: x.rob, op: x.s.texto, tipo: x.s.clase === 'salto' ? 'salto' : x.s.clase === 'alm' ? 'almacenamiento' : 'registro', dest: x.s.dest || (x.s.clase === 'alm' ? `M[${x.s.dir ?? '?'}]` : '—'), listo: x.WB != null && x.WB <= t, valor: x.WB != null && x.WB <= t && x.s.valor != null ? x.s.valor : '', c: x.C === t, x });

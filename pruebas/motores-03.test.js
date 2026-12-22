@@ -165,3 +165,29 @@ test('Multihilo: se emite todo y nadie adelanta su propio orden', () => {
   A.ok(m.multihilo(H, { modo: 'smt' }).ciclos.length <= m.multihilo(H, { modo: 'uno' }).ciclos.length);
 });
 test('Errores de sintaxis con mensaje claro', () => { A.throws(() => P('ad x1, x2, x3'), /Línea 1: no conozco/); A.throws(() => P('add x1, x2'), /falta un operando/); A.throws(() => P('lw x1'), /Línea 1/); A.throws(() => m.valores('x5'), /Valores iniciales/); });
+
+// ── Fallos encontrados en la revisión independiente ──
+test('Desenrollado: índice actualizado en medio del bucle', () => {
+  const y = 'bucle: ld f3, 0(t2)\naddi t1, t1, 8\naddd f3, f3, 1\naddi t2, t2, 8\naddi t0, t0, -1\nsd f3, -8(t1)\nbneq t0, zero, bucle';
+  const b = m.bucle(y), x = m.desenrolla(b, 1), r = m.costeOrden(x, m.ordenInicial(x, 1), LS, true);
+  A.equal(r.total, 9); A.deepEqual(r.lineas.filter(l => l.id != null).map(l => l.texto), y.replace('bucle: ', '').split('\n'));
+  const c = m.bucle('z: lw x5, 0(x1)\naddi x1, x1, 4\nsw x5, 0(x1)\nbne x1, x9, z'), mem = lin => { const q = m.ejecutar(m.programa(lin), { valores: { regs: { x1: 100, x9: 116 } }, vueltas: 9 }), M = {}; q.traza.filter(d => d.clase === 'alm').forEach(d => { M[d.dir] = d.valor; }); return M; };
+  const orig = mem('z: lw x5, 0(x1)\naddi x1, x1, 4\nsw x5, 0(x1)\nbne x1, x9, z');
+  for (const k of [1, 2]) { const xs = m.desenrolla(c, k), o = m.optimiza(xs, LS, false, 60); A.deepEqual(mem('z: ' + o.lineas.filter(l => l.id != null).map(l => l.texto).join('\n').replace(/^bne.*$/m, 'bne x1, x9, z')), orig, 'factor ' + k); }
+  A.throws(() => m.bucle('z: sw x1, 0(x2)\naddi x1, x1, 4\naddi x2, x2, 4\nbne x1, x9, z'), /guarda el índice/);
+});
+test('Ranura de retraso sin instrucciones detrás: mensaje', () => { A.throws(() => m.profundo(P('s: lw r2 0(r1)\nmove r1 zero\nbeqz r1 s\nmult r4 r2 r3'), { etapas: PR, iD: 1, iC: 3, politica: 'retardada', vueltas: 2 }), /hacen falta 3/); });
+test('Operandos repetidos y x0 en las tablas', () => {
+  const r = m.tomasulo(P(L38), S8), e = m.estadoTomasulo(r, 5, true).est.find(x => x.op === 'add'); A.equal(e.Vj, e.Vk); A.ok(e.Vk);
+  const s = m.estadoTomasulo(m.tomasulo(P('sub x1, x0, x2'), {}), 2).est[0]; A.deepEqual([s.Vj, s.Vk], ['x0', 'x2']);
+});
+test('nop no ocupa el sumador', () => { for (const F of [m.marcador, m.tomasulo]) A.ok(!F(P('nop\nadd x1, x2, x3'), {}).motivos.some(x => /estructural/.test(x.txt))); });
+test('Marcador: un almacenamiento no adelanta a una carga de la misma dirección', () => { const T = m.marcador(P('mul x1, x2, x3\nlw x4, 0(x1)\nsw x5, 0(x6)'), {}).filas.map(f => f.T); A.equal(T[1].s.dir, T[2].s.dir); A.ok(T[2].M > T[1].Mf); });
+test('Torneo: igual que una cuenta hecha aparte', () => {
+  const az = globalThis.AE.azar(3), S2 = { 11: ['11', '10'], 10: ['11', '00'], '01': ['11', '00'], '00': ['01', '00'] };
+  for (let q = 0; q < 200; q++) {
+    const ev = Array.from({ length: 40 }, () => ({ pc: String(1 + Math.floor(az() * 3)), t: az() < .6 })), hist = 1 + q % 3, ini = q % 2 ? '11' : '00', L = {}, G = {}, sel = {}; let h = 'N'.repeat(hist), mal = 0;
+    for (const { pc, t } of ev) { const l = L[pc] || ini, k = pc + h, y = G[k] || ini, ol = (l[0] === '1') === t, og = (y[0] === '1') === t, s = sel[pc] || 0; if (!(s >= 2 ? og : ol)) mal++; if (ol !== og) sel[pc] = Math.min(3, Math.max(0, s + (og ? 1 : -1))); L[pc] = S2[l][t ? 0 : 1]; G[k] = S2[y][t ? 0 : 1]; h = (h + (t ? 'T' : 'N')).slice(-hist); }
+    A.equal(m.torneo(ev, { hist, ini }).fallos, mal);
+  }
+});

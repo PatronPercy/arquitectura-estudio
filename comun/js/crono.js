@@ -39,7 +39,8 @@
         inp.addEventListener('input', () => { td.className = ''; });
         return td;
       })))));
-    const norma = s => { s = s.trim().toUpperCase().replace('MEM', 'M').replace(/^F$/, 'IF').replace(/^D$/, 'ID').replace(/^X$/, 'EX').replace(/^W$/, 'WB').replace(/^S$/, 'IS').replace(/^R$/, 'RO').replace(/^(CANCEL|✕)$/, 'X✕'); return s === '—' || s === '–' ? '-' : s; };
+    const norma = s => { s = s.trim().toUpperCase().replace('MEM', 'M').replace(/^F$/, 'IF').replace(/^D$/, 'ID').replace(/^X$/, 'EX').replace(/^W$/, 'WB').replace(/^S$/, 'IS').replace(/^R$/, 'RO'); return s === '—' || s === '–' ? '-' : s; };
+    const anulada = s => /^(X|✕|CANCEL)$/.test(s.trim().toUpperCase());
     const quiere = k => { const v = filas[k.i].celdas[k.c]; return v ? norma(v.x) : ''; };
     return {
       caja: h('div.rueda', tabla),
@@ -49,7 +50,7 @@
           const q = quiere(k), t = norma(k.inp.value);
           if (q) total++;
           if (!q && !t) { k.td.className = ''; continue; }
-          const ok = q === t; k.td.className = ok ? 'si' : 'no';
+          const ok = q === 'CANCEL' ? anulada(k.inp.value) : q === t; k.td.className = ok ? 'si' : 'no';
           ok ? bien++ : mal++;
         }
         return { bien, mal, total };

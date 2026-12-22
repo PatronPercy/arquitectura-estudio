@@ -90,7 +90,8 @@
         const atras = !d.fuera && dest <= pc;
         d.tomado = s.siempre ? true : op.salto === 'si' ? true : op.salto === 'no' ? false : real;
         if (atras && op.salto !== 'no' && veces[pc] >= vueltas) { d.tomado = false; d.corte = true; }
-        if (d.tomado) { if (ran) pend = { faltan: ran, pc: d.pcDestino }; else sig = d.pcDestino; }
+        if (pend) throw new Error(`«${s.texto}» está en la ranura de retraso de otro salto. Pon ahí una instrucción normal o un nop.`);
+        if (d.tomado) { if (ran && pc + ran >= prog.instr.length) throw new Error(`Detrás de «${s.texto}» hacen falta ${ran} ${ran === 1 ? 'instrucción' : 'instrucciones'} para la ranura de retraso. Rellena con nop.`); if (ran) pend = { faltan: ran, pc: d.pcDestino }; else sig = d.pcDestino; }
       }
       if (s.dest) R[s.dest] = d.valor;
       traza.push(d);
@@ -99,6 +100,11 @@
     }
     return { traza, recortada: pc < prog.instr.length, regs: R };
   };
+
+  /** Operandos tal como se escriben, sin quitar repetidos ni x0: ['r5','r5'], ['x0','x2'], ['r3','#4'] */
+  m.operandos = s => s.clase === 'carga' ? [s.base].filter(Boolean) : s.clase === 'alm' ? [s.dato, s.base].filter(Boolean) : /^(li|la|mv|move)$/.test(s.op) ? [s.o1.r || '#' + s.o1.v] : [s.o1, s.o2].filter(Boolean).map(o => o.r || '#' + o.v);
+  /** Etiquetas a las que se salta y que no existen en el programa */
+  m.sinEtiqueta = p => [...new Set(p.instr.filter(x => x.clase === 'salto' && !(String(x.destino).toLowerCase() in p.etiquetas)).map(x => x.destino))];
 
   /** Dependencias entre instrucciones cercanas: RAW, WAR y WAW, cada una con la instrucción más próxima */
   m.dependencias = function (ins) {

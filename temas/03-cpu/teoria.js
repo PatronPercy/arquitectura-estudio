@@ -39,13 +39,13 @@
       { t: 'Riesgo estructural', f: [
         ['Con una memoria de un solo [[puerto]], una carga en MEM choca con el IF de otra instrucción.', 'L3_2 · 4'],
         ['El riesgo depende del [[hardware]], no del programa.', 'L3_2 · 4'],
-        ['Se elimina [[duplicando]] recursos, a cambio de área y consumo.', 'L3_2 · 3']] },
+        ['Se elimina [[duplicando|duplicar|replicando]] recursos, a cambio de área y consumo.', 'L3_2 · 3']] },
       { t: 'RAW, WAR y WAW', f: [
         ['**RAW** (lectura después de escritura) es una dependencia [[real|verdadera]]: no se puede eliminar.', 'L3_2 · 9'],
         ['**WAR** es una [[antidependencia]]: aparece por reutilizar el nombre de un registro.', 'L3_2 · 10'],
         ['**WAW** es una dependencia de [[salida]]: dos instrucciones escriben el mismo destino.', 'L3_2 · 11'],
         ['En un pipeline en orden de 5 etapas solo da problemas [[RAW]].', 'E3_2 · p. 2'],
-        ['WAR y WAW se eliminan con [[renombrado|renombrado de registros|renombramiento]].', 'L3_2 · 12']], ojo: ['`sw R3` y después `mult R3`: es [[WAR]], porque el almacenamiento **lee** R3. La tabla del boletín E3_2 lo llama WAW.', 'E3_2 · p. 2'] },
+        ['WAR y WAW se eliminan con [[renombrado|renombrado de registros|renombramiento|renombre]].', 'L3_2 · 12']], ojo: ['`sw R3` y después `mult R3`: es [[WAR]], porque el almacenamiento **lee** R3. La tabla del boletín E3_2 lo llama WAW.', 'E3_2 · p. 2'] },
       { t: 'Adelantamiento', f: [
         ['Lleva el resultado desde EX/MEM o [[MEM/WB]] a la ALU sin esperar a WB.', 'L3_2 · 13'],
         ['Entre dos operaciones aritméticas seguidas quedan [[0|cero|ninguna]] detenciones.', 'L3_2 · 15'],
@@ -76,7 +76,7 @@
         ['S = (CPI · T) sin segmentar / (CPI · T) [[segmentado]].', 'L3_3 · 9'],
         ['S ≈ profundidad / (1 + [[detenciones]] por instrucción).', 'L3_3 · 10'],
         ['Más profundidad no siempre da más aceleración: crecen las [[penalizaciones]].', 'L3_3 · 10'],
-        ['Los registros de pipeline [[alargan|aumentan]] el periodo.', 'L3_3 · 11']], extra: verSim('rendimiento', 'Calcular con tus números') }] },
+        ['Los registros de pipeline [[alargan|aumentan|incrementan]] el periodo.', 'L3_3 · 11']], extra: verSim('rendimiento', 'Calcular con tus números') }] },
 
     { t: 'Riesgos de control', pdf: 'L3_4', idea: 'Hasta que el salto se resuelve no se sabe qué captar. Cada política decide qué hacer en esos ciclos, y cada una falla en un caso distinto.', bloques: [
       { t: 'El problema', f: [
@@ -85,7 +85,7 @@
         ['Si se toma, la instrucción ya captada se [[anula|cancela]].', 'L3_4 · 4']] },
       { t: 'Políticas estáticas', f: [
         ['**Congelar**: se espera siempre. La penalización es [[fija|constante]].', 'L3_4 · 7'],
-        ['**Predecir no tomado**: se sigue en secuencia. Solo se pierde si el salto [[se toma|toma]].', 'L3_4 · 9'],
+        ['**Predecir no tomado**: se sigue en secuencia. Solo se pierde si el salto [[se toma|toma|es tomado|tomado]].', 'L3_4 · 9'],
         ['**Predecir tomado**: capta el destino en cuanto se conoce. Es útil si el destino se sabe [[antes]] que la condición.', 'L3_4 · 11'],
         ['Una detención por salto puede quitar entre un 10 % y un [[30|30 %]] % de rendimiento.', 'L3_4 · 8']], ojo: ['En el pipeline de 5 etapas predecir tomado casi no ayuda: destino y condición se conocen [[a la vez|juntos]].', 'L3_4 · 11'] },
       { t: 'Bifurcación retrasada', f: [
@@ -94,7 +94,7 @@
         ['Una ranura con NOP equivale a una [[detención|parada]].', 'L3_4 · 15'],
         ['RISC-V [[no]] usa ranuras de retraso.', 'L3_4 · 16']] },
       { t: 'Cuánto cuesta', f: [
-        ['Ciclos por salto = frecuencia · [[penalización]].', 'L3_4 · 17'],
+        ['CPI que añaden los saltos = frecuencia · [[penalización]].', 'L3_4 · 17'],
         ['S = profundidad / (1 + frecuencia · penalización).', 'L3_4 · 17'],
         ['MIPS R4000: 2 ciclos hasta el destino y [[3|tres]] hasta la condición.', 'L3_4 · 19'],
         ['Vaciar añade 0,56 al CPI; predecir tomado, 0,46; predecir no tomado, [[0,38]].', 'L3_4 · 20'],
@@ -137,7 +137,7 @@
         ['El bucle de ejemplo pasa de 12 a [[9]] ciclos por iteración.', 'L3_5 · 22']], ojo: ['La diapositiva 22 dice «decrementar t1», pero se [[incrementa]]: por eso el desplazamiento pasa a −8.', 'L3_5 · 22'] },
       { t: 'Desenrollado', f: [
         ['Replica el cuerpo del bucle y reparte el coste del [[control]] entre varias iteraciones.', 'L3_5 · 23'],
-        ['Cada copia usa registros [[distintos]].', 'L3_5 · 23'],
+        ['Cada copia usa registros [[distintos|diferentes]].', 'L3_5 · 23'],
         ['Con factor 2 y planificado, el ejemplo baja a [[5|cinco]] ciclos por iteración.', 'L3_5 · 24'],
         ['Limitan el factor los registros, el tamaño del [[código]] y que cada vez se gana menos.', 'L3_5 · 25']], extra: verSim('bucles', 'Planificar un bucle') }] },
 
@@ -159,28 +159,28 @@
         ['Solo una instrucción por ciclo en IF y en [[IS]].', 'Resumen · p. 1']] },
       { t: 'Límites', f: [
         ['No hay [[adelantamiento|forwarding]]: el dato pasa siempre por los registros.', 'L3_6 · 18'],
-        ['No hay [[renombrado|renombre]]: WAR y WAW siguen parando.', 'L3_6 · 18']], extra: verSim('marcador', 'Simular el Marcador') }] },
+        ['No hay [[renombrado|renombre|renombramiento|renombrado de registros]]: WAR y WAW siguen parando.', 'L3_6 · 18']], extra: verSim('marcador', 'Simular el Marcador') }] },
 
     { t: 'Tomasulo', pdf: 'L3_7', idea: 'Cada unidad guarda sus operandos en estaciones de reserva. Al emitir, los nombres de registro se cambian por valores o por la etiqueta de quien los producirá.', bloques: [
       { t: 'Las tres mejoras', f: [
         ['Control [[distribuido]] en las estaciones de reserva.', 'L3_7 · 4'],
-        ['[[Renombrado|Renombramiento]] de registros: elimina WAR y WAW.', 'L3_7 · 4'],
-        ['Bus común de datos ([[CDB]]): difunde el resultado a quien lo espera sin pasar por los registros.', 'L3_7 · 4']] },
+        ['[[Renombrado|Renombramiento|Renombre]] de registros: elimina WAR y WAW.', 'L3_7 · 4'],
+        ['Bus común de datos (siglas: [[CDB]]): difunde el resultado a quien lo espera sin pasar por los registros.', 'L3_7 · 4']] },
       { t: 'Cómo desaparecen WAR y WAW', f: [
         ['WAR: al emitir se [[copia]] el valor en la estación. Quien escriba después ya no molesta.', 'L3_7 · 5'],
-        ['WAW: el registro apunta solo a la estación más [[reciente]].', 'L3_7 · 5']] },
+        ['WAW: el registro apunta solo a la estación más [[reciente|última|nueva]].', 'L3_7 · 5']] },
       { t: 'Etapas', f: [
         ['**IS**: necesita una [[estación|estación de reserva]] libre. Si no la hay, espera.', 'L3_7 · 8'],
-        ['**EX**: empieza cuando están todos los [[operandos]].', 'L3_7 · 9'],
+        ['**EX**: empieza cuando están todos los [[operandos|datos]].', 'L3_7 · 9'],
         ['**WB**: el resultado va por el CDB a estaciones y registros, y la estación queda [[libre]].', 'L3_7 · 10'],
         ['Una instrucción puede empezar EX en el mismo ciclo en que su productor hace [[WB]].', 'Resumen · p. 2']], ojo: ['La espera por operandos se dibuja con guiones después de [[IS]]: la instrucción ya está emitida y espera en la estación.', 'L3_7 · 17'] },
       { t: 'Memoria', f: [
         ['Una carga espera si un almacenamiento anterior tiene dirección [[desconocida]] o igual.', 'L3_7 · 6'],
         ['Los almacenamientos se hacen en [[orden]].', 'L3_7 · 6']] },
       { t: 'Límites', f: [
-        ['El [[CDB|bus común]] se satura si varias unidades acaban a la vez.', 'L3_7 · 16'],
-        ['Buscar en las estaciones aumenta el [[consumo]].', 'L3_7 · 16'],
-        ['Los procesadores actuales añaden un [[ROB|búfer de reordenación]] para retirar las instrucciones en orden.', 'L3_7 · 16']], extra: verSim('tomasulo', 'Simular Tomasulo') }] },
+        ['El [[CDB|bus común|bus común de datos]] se satura si varias unidades acaban a la vez.', 'L3_7 · 16'],
+        ['Buscar en las estaciones aumenta el [[consumo|potencia|energía|consumo de energía|consumo de potencia]].', 'L3_7 · 16'],
+        ['Los procesadores actuales añaden un [[ROB|búfer de reordenación|reorder buffer|buffer de reordenación]] para retirar las instrucciones en orden.', 'L3_7 · 16']], extra: verSim('tomasulo', 'Simular Tomasulo') }] },
 
     { t: 'Especulación y ROB', pdf: 'L3_8', idea: 'Se ejecuta por el camino predicho sin comprometerse. El resultado espera en el ROB y solo se hace definitivo, en orden, cuando ya es seguro.', bloques: [
       { t: 'Tres ideas juntas', f: [
@@ -189,7 +189,7 @@
       { t: 'Búfer de reordenación', f: [
         ['Guarda los resultados desde que acaba la instrucción hasta el [[commit|confirmación]].', 'L3_8 · 5'],
         ['Cada entrada tiene tipo, destino, [[valor]] y un indicador de listo.', 'Junio 2025 · C3'],
-        ['Para emitir hace falta sitio en la estación y en el [[ROB]].', 'L3_8 · 7'],
+        ['Para emitir hace falta sitio en la estación y en el [[ROB|búfer de reordenación|reorder buffer|buffer de reordenación]].', 'L3_8 · 7'],
         ['Las instrucciones posteriores pueden leer operandos [[especulativos]] del ROB.', 'L3_8 · 5']] },
       { t: 'Confirmar', f: [
         ['Solo confirma la instrucción que está en la [[cabeza]] del ROB y ya tiene resultado.', 'L3_8 · 10'],
@@ -209,7 +209,7 @@
         ['**VLIW**: el [[compilador]] junta varias operaciones en una instrucción larga.', 'L3_8 · 17']] },
       { t: 'Paralelismo a nivel de hilo', f: [
         ['Cada hilo tiene su [[PC]], sus registros y su contexto.', 'L3_8 · 18'],
-        ['El objetivo principal es aumentar el [[throughput|productividad]].', 'L3_8 · 20']] },
+        ['El objetivo principal es aumentar el [[throughput|productividad|rendimiento]].', 'L3_8 · 20']] },
       { t: 'Tres formas de mezclar hilos', f: [
         ['**Grano fino**: cambia de hilo cada [[ciclo]]. Ejemplo: Sun Niagara.', 'L3_8 · 21'],
         ['**Grano grueso**: cambia solo en detenciones [[largas]]. Ejemplo: IBM AS/400.', 'L3_8 · 22'],

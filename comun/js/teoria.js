@@ -8,18 +8,19 @@
     const ops = txt.split('|'), sol = ops[0];
     const caja = h('span.hueco');
     const inp = h('input', { size: Math.max(4, Math.min(24, sol.length)), 'aria-label': 'Hueco', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
-    let fallos = 0, hecho = false;
+    let fallos = 0, hecho = false, ultimo = null;
+    const llano = s => AE.norma(s).replace(/-/g, '').replace(/(\d)\.(?=\d{3}$)/, '$1').replace(/s$/, '');
     const acaba = (cl, ok) => { if (hecho) return; hecho = true; caja.className = 'hueco ' + cl; AE.vaciar(caja, sol); alTerminar(ok); };
     const mira = () => {
       const t = AE.norma(inp.value);
-      if (!t || hecho) return;
-      if (ops.some(o => AE.norma(o) === t || (AE.norma(o).length > 5 && AE.norma(o).replace(/s$/, '') === t.replace(/s$/, '')))) return acaba('ok', fallos === 0);
+      if (!t || hecho || t === ultimo) return;
+      ultimo = t;
+      if (ops.some(o => AE.norma(o) === t || llano(o) === llano(t))) return acaba('ok', fallos === 0);
       fallos++; caja.classList.add('no');
       inp.title = `Empieza por «${sol[0]}» y tiene ${sol.length} caracteres`;
       if (fallos === 1) inp.placeholder = sol[0] + '…';
-      if (fallos >= 2) inp.value = '';
     };
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { mira(); if (hecho) { const s = [...document.querySelectorAll('.hueco input')][0]; if (s) s.focus({ preventScroll: false }); } } });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const xs = [...document.querySelectorAll('.hueco input')], s = xs[xs.indexOf(inp) + 1]; mira(); if (hecho && s) s.focus(); } });
     inp.addEventListener('input', () => caja.classList.remove('no'));
     inp.addEventListener('blur', mira);
     AE.poner(caja, inp, h('button', { type: 'button', title: 'Ver la respuesta', onmousedown: e => e.preventDefault(), onclick: () => acaba('visto', false) }, 'ver'));

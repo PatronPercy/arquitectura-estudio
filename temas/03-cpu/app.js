@@ -33,21 +33,23 @@
   }
   const AVISOS = [
     ['Junio 2026 · C11', 'El desenrollado oficial separa el acumulador t4 en dos y cambia lo que se guarda en memoria. Conservando el resultado salen 24 ciclos cada dos iteraciones y una aceleración de 2, no de 2,28.', 'Alta', 'jun26c11'],
+    ['Junio 2025 · P3 a', 'La segunda vuelta aparece en el ciclo 24. Con la regla que usa el apartado b tendría que ser el 25.', 'Alta', 'jun25p3'],
     ['L3_8 · 13 y 15', 'El salto empieza EX en el ciclo 5, pero R6 no se difunde hasta el 6. Todo lo posterior se retrasa un ciclo.', 'Alta', 'l38'],
     ['E3_2 · ej. 1', 'R3 entre `sw` y `mult` es WAR, no WAW. Falta el WAW de R2.', 'Alta', 'e32'],
     ['E3_4 · ej. 1.4', 'La bifurcación retrasada termina en el ciclo 14, como en su tabla, no en el 13 del texto.', 'Alta', 'e34'],
-    ['Enero 2025 · P2 d', '33 ciclos por vuelta es válido pero mejorable a 30. Hay erratas en los desplazamientos.', 'Alta', 'ene25p2'],
+    ['Enero 2025 · P2 d', '33 ciclos por vuelta es válido pero mejorable a 30. Hay erratas en los desplazamientos.', 'Alta: no es un error, salvo las erratas', 'ene25p2'],
     ['Enero 2025 · P2 c', 'El factor máximo con 16 registros es 5, salvo que se exijan potencias de 2.', 'Media: depende de lo que se pida', 'ene25p2'],
     ['E3_3', 'El enunciado habla de porcentaje de tiempo y la solución lo usa como porcentaje de instrucciones.', 'Media: es ambiguo', 'e33'],
     ['L3_5 · 13', 'Un (0,2) no usa historia y un (1,2) usa un salto. El texto dice uno más en cada caso. Los tamaños son correctos.', 'Alta', null],
-    ['L3_5 · 22', 'Con las mismas latencias se puede bajar de 9 a 7 ciclos por iteración si se usa la ranura del salto.', 'Alta', null],
+    ['L3_5 · 22', 'Los 9 ciclos son correctos, pero no son el mínimo: usando la ranura del salto se baja a 7.', 'No es un error', null],
+    ['L3_4 · 18', 'Habla de 3 etapas para el destino y 1 para la condición. La tabla de la diapositiva 19 usa 2 y 3 ciclos, que es lo que sigue la web.', 'Media', null],
     ['L3_1 · 15', 'Dice que se solapan IF y WB. Son ID y WB.', 'Alta', null],
   ];
   function avisos(el) {
     AE.poner(el, h('h2', 'Soluciones oficiales que conviene revisar'), h('p', 'Al recalcular los ejercicios han aparecido estas diferencias. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
       AE.tabla(['Dónde', 'Qué pasa', 'Seguridad', ''], AVISOS.map(a => [h('b', a[0]), h('span', { html: AE.md(a[1]) }), a[2], a[3] ? h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio') : ''])),
       h('h2', { style: 'margin-top:44px' }, 'Suposiciones de los simuladores'),
-      h('ul', ['En el Marcador, una unidad ocupada se libera con el WB, igual que en un riesgo WAW. El material no trae ningún ejemplo de este caso.', 'En Tomasulo, una estación queda disponible en el ciclo siguiente al WB de quien la usaba.', 'Los accesos a memoria seguidos no se estorban en Marcador ni en Tomasulo, como en los ejemplos de clase.', 'Un almacenamiento espera a tener dirección y dato antes de empezar EX, como en E3_6.', 'Las instrucciones lógicas usan el sumador.', 'Tras un salto sin resolver, las instrucciones siguientes avanzan, como dice el resumen de cronogramas.'].map(x => h('li', { style: 'margin:7px 0;max-width:80ch' }, x))));
+      h('ul', ['En el Marcador, una unidad ocupada se libera con el WB, igual que en un riesgo WAW. El material no trae ningún ejemplo de este caso.', 'En Tomasulo, una estación queda disponible en el ciclo siguiente al WB de quien la usaba.', 'Los accesos a memoria seguidos no se estorban en Marcador ni en Tomasulo, como en los ejemplos de clase.', 'Un almacenamiento espera a tener dirección y dato antes de empezar EX, como en E3_6.', 'Las instrucciones lógicas usan el sumador y `nop` no usa ninguna unidad.'.replace(/`/g, ''), 'Con ROB, un almacenamiento muestra M antes de C, como en el resumen de cronogramas, pero la memoria no cambia hasta C.', 'Tras un salto sin resolver, las instrucciones siguientes avanzan, como dice el resumen de cronogramas.'].map(x => h('li', { style: 'margin:7px 0;max-width:80ch' }, x))));
   }
   AE.montar({ id: '03', titulo: '03 · CPU', color: 'light-dark(#ff9a5c,#ff9a5c)', secciones: [
     { id: 'inicio', t: 'Inicio', render: inicio },

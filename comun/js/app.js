@@ -11,7 +11,7 @@
     const pest = h('nav.pest', { 'aria-label': 'Secciones' }, cfg.secciones.map(s => h('a', { href: '#' + s.id, 'data-s': s.id }, s.t)));
     const zona = h('main.zona', { id: 'zona', tabindex: '-1' });
     const cab = h('header.cab', h('div',
-      h('a.marca', { href: cfg.portada || '../../index.html', title: 'Volver a la portada' }, h('i', { 'aria-hidden': 'true' }, ['IF', 'ID', 'EX', 'M', 'ID', 'EX', 'M', 'WB'].map(e => h('b', { style: `background:var(--e-${e})` }))), cfg.titulo), pest));
+      h('a.marca', { href: cfg.portada || AE.portada || '../../index.html', title: 'Volver a la portada' }, h('i', { 'aria-hidden': 'true' }, ['IF', 'ID', 'EX', 'M', 'ID', 'EX', 'M', 'WB'].map(e => h('b', { style: `background:var(--e-${e})` }))), cfg.titulo), pest));
     document.body.prepend(cab, zona);
     zona.after(h('footer.pie', cfg.pie || 'Apuntes de estudio no oficiales, hechos a partir del material de la asignatura. El progreso se guarda solo en este navegador.'));
     let limpiar = null;

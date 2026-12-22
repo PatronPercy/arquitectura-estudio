@@ -17,6 +17,9 @@
     for (const x of cuerpo) if (x.clase === 'sum' && x.dest && x.o1 && x.o1.r === x.dest && x.o2 && x.o2.v != null && cuerpo.filter(y => y.dest === x.dest).length === 1) { x.ind = true; ind[x.dest] = x.o2.v; }
     for (const x of cuerpo) if (!x.ind && x.clase !== 'carga' && x.clase !== 'alm' && x.fuentes.some(r => r in ind)) throw new Error(`«${x.texto}» usa el índice del bucle en un cálculo. El desenrollador solo admite índices en direcciones y en el salto.`);
     if (cuerpo.some(x => (x.clase === 'carga' || x.clase === 'alm') && x.base && !(x.base in ind) && cuerpo.some(y => y.dest === x.base))) throw new Error('Las direcciones tienen que usar un registro índice o uno que no cambie.');
+    const guarda = cuerpo.find(x => x.clase === 'alm' && x.dato in ind); if (guarda) throw new Error(`«${guarda.texto}» guarda el índice del bucle. El desenrollador solo admite índices en direcciones y en el salto.`);
+    // las sumas de índice pasan al final: a los accesos que iban detrás hay que sumarles el paso
+    cuerpo.forEach((x, i) => { x.orig = i; if ((x.clase === 'carga' || x.clase === 'alm') && x.base in ind && cuerpo.slice(0, i).some(y => y.ind && y.dest === x.base)) x.desp = (x.desp || 0) + ind[x.base]; });
     if (cuerpo.length > 14) throw new Error('El cuerpo admite como máximo 14 instrucciones.');
     // registros que pasan de una iteración a otra (acumuladores)
     const arrastre = new Set(), esc = new Set();
@@ -71,6 +74,9 @@
     out.forEach((x, i) => { x.id = i; x.tipo = nomTipo(x); });
     return out;
   };
+
+  /** Orden de partida: con una sola copia, el que ha escrito la persona; si no, las copias seguidas y los índices al final */
+  m.ordenInicial = (xs, k) => k === 1 ? [...xs.slice(0, -1)].sort((a, b) => a.orig - b.orig).map(x => x.id).concat(xs.length - 1) : xs.map(x => x.id);
 
   const latencia = (p, c, L) => {
     if (p.tipo === 'carga') return c.tipo === 'alm' && c.dato === p.dest ? L.cargaAlm : L.cargaOp;
@@ -136,7 +142,7 @@
     const cota = Math.max(n, Math.max(...alt) + 1);
     const r = g.AE.azar ? g.AE.azar(11) : Math.random; let mejor = null;
     const prueba = o => { const c = m.costeOrden(xs, o, L, ranura); if (!c.errores.length && (!mejor || c.total < mejor.total)) mejor = { ...c, orden: o }; };
-    prueba(xs.map(x => x.id));
+    prueba(xs.map(x => x.id)); if (xs.every(x => !x.copia)) prueba(m.ordenInicial(xs, 1));
     for (let q = 0; q < intentos && !(mejor && mejor.total === cota); q++) {
       const pr = alt.map((a, i) => a + (q ? r() * (1 + q % 7) : 0) + (xs[i].ind ? -0.5 : 0)), t = {}, o = []; let c = 0;
       while (o.length < n - 1) {
