@@ -1,0 +1,41 @@
+# arquitectura-estudio
+
+Ocho webs interactivas en español para preparar el final de Arquitectura de Computadores.
+
+Son HTML, CSS y JavaScript, sin compilación ni dependencias. Abre `index.html` con doble clic o publícalo con GitHub Pages.
+El progreso se guarda solo en tu navegador.
+
+| | Web | Estado |
+|---|---|---|
+| 01 | Introducción | pendiente |
+| 02 | Rendimiento y energía | pendiente |
+| 03 | [CPU](temas/03-cpu/index.html) | hecha, a falta de aprobación |
+| 04 | Memoria caché | pendiente |
+| 05 | Multiprocesadores | pendiente |
+| 06 | Procesadores, almacenamiento e infraestructuras | pendiente |
+| 07 | Laboratorios y práctica | pendiente |
+| 08 | Simulacro de examen | pendiente |
+
+- [PLAN.md](PLAN.md): qué se hace y cómo.
+- [PROGRESO.md](PROGRESO.md): qué está terminado.
+- [AVISOS.md](AVISOS.md): soluciones oficiales que conviene revisar.
+- [comun/LEEME.md](comun/LEEME.md): componentes compartidos.
+
+## Pruebas
+
+```bash
+node --test pruebas/*.test.js
+```
+
+```bash
+node pruebas/navegador-03.js rutas
+```
+
+```bash
+node pruebas/navegador-03.js funciones
+```
+
+Las dos últimas necesitan Playwright.
+
+Apuntes no oficiales. El material original de la asignatura no está en este repositorio.
+Tipografía IBM Plex, con licencia OFL (`comun/fuentes/OFL.txt`).

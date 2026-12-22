@@ -1,0 +1,60 @@
+# Soluciones oficiales que conviene revisar
+
+Diferencias encontradas al recalcular el material. **Alta**: comprobado con un cálculo independiente o visible en el propio documento.
+**Media**: depende de cómo se interprete el enunciado. Antes de darlas por erratas, pregúntalas en clase.
+
+## Exámenes
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| Junio 2026 · C9 | Tasa de fallos de L2 = 1/4 y global = 3/128 | Cada fallo de L1 trae una línea nueva, y L2 usa líneas del mismo tamaño: también falla. L2 = 1 y global = 3/32. Comprobado simulando las dos cachés | Alta |
+| Junio 2026 · C11 | Desenrollado con dos acumuladores, 21 ciclos y aceleración de 2,28 | Cambia lo que se guarda en memoria. Conservando el resultado: 24 ciclos cada dos iteraciones y aceleración de 2 | Alta |
+| Junio 2026 · C8 | «6 bits de desplazamiento y 6 de vía» en L2 | Son 6 y 10. El resultado final, 24 bits de etiqueta, es correcto | Alta |
+| Junio 2025 · P5 | `while (k.fetch_add(1) == 1) {}` | Deja entrar a dos hilos: el segundo intento devuelve 2 y sale del bucle. Tiene que comparar con `!= 0` | Alta |
+| Enero 2025 · P2 d | 33 ciclos por vuelta con factor 4 | Válido, pero se puede bajar a 30. Los desplazamientos 10016 y 20016 tendrían que ser 1016 y 2016 | Alta |
+| Enero 2025 · P2 c | Factor máximo 4 | Con 16 registros caben 5 copias y 100 es múltiplo de 5. Es 4 si solo valen potencias de 2 | Media |
+| Enero 2026 · C9 | «La tasa de aciertos global sigue siendo 1/8» | Es la tasa de **fallos** | Alta |
+
+## Tema 02
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del procesador original | 47,5 % es respecto a **un** núcleo. Respecto a los 8 originales es el 5,9 % | Media: el enunciado es confuso |
+| E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» | Es reducirla **al** 60 %. El apartado 3 no tiene solución escrita | Alta |
+
+## Tema 03
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| L3_8 · 13 y 15 | El salto empieza EX en el ciclo 5 | R6 se difunde en el 6. Con la regla de L3_7, EX empieza en el 6 y todo lo posterior se retrasa un ciclo | Alta |
+| E3_2 · ej. 1 | R3 entre `sw` y `mult` es WAW | Es WAR: `sw` lee R3. Falta el WAW de R2 | Alta |
+| E3_4 · ej. 1.4 | La bifurcación retrasada tarda 13 ciclos | Su propia tabla termina en el 14 | Alta |
+| E3_3 | 60 % «del tiempo de instrucción» | La solución lo usa como porcentaje de instrucciones | Media |
+| L3_5 · 13 | (0,2) usa el salto anterior y (1,2) los dos últimos | (0,2) no usa historia y (1,2) usa uno | Alta |
+| L3_5 · 22 | 9 ciclos por iteración | Usando la ranura del salto se llega a 7 | Alta |
+| L3_1 · 15 | Se solapan IF y WB | Son ID y WB, como en L3_2 | Alta |
+| L3_7 · 17 y 18 | F0 lo produce `subd` | Lo produce `divd` | Alta |
+
+## Tema 04
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| Boletín de recorridos de código · ej. 2 | Presenta un código transformado | Es el mismo código del enunciado: falta el cambio a estructura de arrays. La tasa de 1/8 corresponde a la versión del examen de enero de 2026 | Alta |
+
+## Tema 05
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| L5_5 · 4 y 5 | La barrera compara `contador_local == np` | `contador++` devuelve el valor anterior, de 0 a np−1: nunca se cumple y nadie sale. Tiene que comparar con np−1 | Alta |
+| Boletín antiguo de barreras · ej. 2 | Se imprime (1,2) | Es (1,3), como corrige la versión E5_5 | Alta |
+| E5_3 · ej. 1 | Leer `n` directamente en el `while` no es atómico | En C11, leer un `atomic_int` sin función ya es atómico y secuencial. La carrera sobre `z` sí existe | Alta |
+| E5_3 · ej. 2 | Los `sync` aseguran que los dos registros valen 1 | Solo impiden que los dos valgan 0. Además el código carga `z` donde va `x` | Alta |
+| L5_3 · 18 y 20 | Estados con `r1` | Son de `r2`: r1 es el valor que se escribe | Alta |
+
+## Tema 07
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| `ejem4Single.c` | «No hay barrera» tras `single` | Sí la hay, salvo con `nowait`, como dice P1_1 · 7 | Alta |
+
+Los avisos de los temas 02, 04, 05 y 07 son de la primera lectura. Se volverán a comprobar al hacer cada web.

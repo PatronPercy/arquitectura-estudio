@@ -1,0 +1,12 @@
+# El material de la asignatura NUNCA se sube
+*.pdf
+*.zip
+*.doc
+*.docx
+*.ppt
+*.pptx
+material-privado/
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
