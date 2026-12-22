@@ -9,7 +9,7 @@ El progreso se guarda solo en tu navegador.
 |---|---|---|
 | 01 | Introducción | pendiente |
 | 02 | Rendimiento y energía | pendiente |
-| 03 | [CPU](temas/03-cpu/index.html) | hecha, a falta de aprobación |
+| 03 | [CPU](temas/03-cpu/index.html) | hecha |
 | 04 | Memoria caché | pendiente |
 | 05 | Multiprocesadores | pendiente |
 | 06 | Procesadores, almacenamiento e infraestructuras | pendiente |

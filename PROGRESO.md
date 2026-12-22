@@ -2,7 +2,7 @@
 
 | Web | Hecha | Pruebas | Revisión independiente | Aprobada |
 |---|---|---|---|---|
-| 03 CPU | sí | motores 34/34, navegador 101/101 | hecha, con todo corregido | pendiente |
+| 03 CPU | sí | motores 34/34, navegador 101/101 | hecha, con todo corregido | sí |
 | 04 Memoria caché | — | — | — | — |
 | 05 Multiprocesadores | — | — | — | — |
 | 02 Rendimiento y energía | — | — | — | — |
