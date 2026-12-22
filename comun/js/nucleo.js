@@ -39,7 +39,9 @@
   /** Lee «1,5», «1.5», «3/32», «25 %» o «1e9». Devuelve NaN si no es un número. */
   AE.num = s => {
     if (typeof s === 'number') return s;
-    s = String(s).trim().replace(/\s|%|€/g, '').replace(',', '.');
+    s = String(s).trim().replace(/\s|%|€/g, '');
+    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, ''); // 31.481,48
+    s = s.replace(',', '.');
     const f = s.match(/^(-?[\d.]+)\/([\d.]+)$/);
     if (f) return Number(f[1]) / Number(f[2]);
     return s === '' ? NaN : Number(s);
@@ -47,7 +49,7 @@
   AE.igual = (a, b, tol = 0.01) => Math.abs(a - b) <= Math.max(Math.abs(b) * tol, 1e-9);
 
   /** Quita tildes, mayúsculas y signos para comparar respuestas escritas */
-  AE.norma = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9+\-/.,%·]+/g, ' ').replace(/(\d),(\d)/g, '$1.$2').trim();
+  AE.norma = s => String(s).toLowerCase().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, x => '^' + x.normalize('NFKC')).replace(/[×*]/g, ' x ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9+\-/.,%·^]+/g, ' ').replace(/(\d),(\d)/g, '$1.$2').trim();
 
   const PRE = 'ae.';
   AE.leer = (k, def) => { try { const v = localStorage.getItem(PRE + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } };
@@ -96,11 +98,15 @@
     return { caja, leer, poner: vals => { for (const k in vals) if (el[k]) { if (el[k].type === 'checkbox') el[k].checked = vals[k]; else el[k].value = typeof vals[k] === 'number' ? String(vals[k]).replace('.', ',') : vals[k]; } }, el };
   };
 
-  /** Botones de casos preparados. casos: [{t, ...}] */
-  AE.casos = function (casos, alElegir) {
+  /** Botones de casos preparados. casos: [{t, ...}]. nota: párrafo (o función que lo da) con la nota del caso;
+   *  al soltar() el caso porque la persona ha cambiado algo, la nota deja de valer y se sustituye. */
+  AE.casos = function (casos, alElegir, nota) {
     const bs = casos.map((c, i) => AE.h('button.mini', { type: 'button', 'aria-pressed': 'false', onclick: () => elegir(i) }, c.t));
     const elegir = i => { bs.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); if (i >= 0) alElegir(casos[i], i); };
-    return { caja: AE.h('div.casos', { role: 'group', 'aria-label': 'Casos preparados' }, bs), elegir, soltar: () => elegir(-1) };
+    return { caja: AE.h('div.casos', { role: 'group', 'aria-label': 'Casos preparados' }, bs), elegir, soltar() {
+      if (nota && bs.some(b => b.getAttribute('aria-pressed') === 'true')) (typeof nota === 'function' ? nota() : nota).textContent = 'Has cambiado el caso: pulsa su botón para volver a él.';
+      elegir(-1);
+    } };
   };
 
   /** Generador pseudoaleatorio con semilla, para que los resultados se puedan repetir */
