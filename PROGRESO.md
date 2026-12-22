@@ -3,12 +3,12 @@
 | Web | Hecha | Pruebas | Revisión independiente | Aprobada |
 |---|---|---|---|---|
 | 03 CPU | sí | motores 34/34, navegador 101/101 | hecha, con todo corregido | sí |
-| 04 Memoria caché | — | — | — | — |
-| 05 Multiprocesadores | — | — | — | — |
-| 02 Rendimiento y energía | — | — | — | — |
-| 07 Laboratorios y práctica | — | — | — | — |
-| 06 Infraestructuras | — | — | — | — |
-| 01 Introducción | — | — | — | — |
+| 04 Memoria caché | en marcha | — | — | — |
+| 05 Multiprocesadores | en marcha | — | — | — |
+| 02 Rendimiento y energía | en marcha | — | — | — |
+| 07 Laboratorios y práctica | en marcha | — | — | — |
+| 06 Infraestructuras | en marcha | — | — | — |
+| 01 Introducción | en marcha | — | — | — |
 | 08 Simulacro | — | — | — | — |
 
 ## Registro

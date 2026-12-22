@@ -99,11 +99,11 @@ Así se puede probar con los ejercicios oficiales sin abrir el navegador, y las 
 ## 7. Orden de trabajo
 
 1. Web 03. Pruebas de motores y de navegador, revisión independiente y **parada hasta tu aprobación**.
-2. Después, de una en una: 04, 05, 02, 07, 06, 01 y 08.
-   Primero lo que más pesa en el examen. El simulacro va al final porque reutiliza los motores de las demás.
+2. Con la 03 aprobada, las webs 01, 02, 04, 05, 06 y 07 se hacen **a la vez**, por decisión de la estudiante.
+   Cada una tiene su rama y su worktree, salvo la 04, que ya había empezado en la carpeta principal. El simulacro (08) va al final porque reutiliza los motores de las demás.
 3. Cada web la hace un subagente Sonnet con esfuerzo alto, a partir de este plan y de `comun/LEEME.md`.
 4. Un subagente Opus nuevo recalcula los ejercicios desde el enunciado y prueba los simuladores.
-5. Se corrige, se hace commit y se actualiza `PROGRESO.md`.
+5. Se corrige, se integra en `main` con un commit por web y se actualiza `PROGRESO.md`.
 
 ## 8. Cuándo está terminada una web
 
