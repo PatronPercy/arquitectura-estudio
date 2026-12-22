@@ -4,7 +4,8 @@
   const { AE } = g, h = AE.h;
   const nodo = x => typeof x === 'function' ? x() : typeof x === 'string' ? h('p', { html: AE.md(x) }) : x;
 
-  /** campo: {t, r: número o texto, tol, u, op:[[v,t]], oficial: valor de la solución oficial si difiere}  →  {caja, corregir()} */
+  /** campo: {t, r: número o texto, tol, u, op:[[v,t]], oficial: valor de la solución oficial si difiere,
+   *  norma: función para comparar textos en lugar de AE.norma}  →  {caja, corregir()} */
   AE.casillas = function (campos, pre) {
     const xs = campos.map((c, i) => {
       const id = `r-${pre}-${i}`, inp = c.op ? h('select', { id }, h('option', { value: '' }, 'Elige…'), c.op.map(([v, t]) => h('option', { value: v }, t))) : h('input', { id, autocomplete: 'off', inputmode: typeof c.r === 'number' ? 'decimal' : null });
@@ -21,7 +22,7 @@
           if (!v) { l.className = ''; s.textContent = 'Sin responder'; continue; }
           const n = [v, v.replace(/\s*[a-zµ]+\.?$/i, ''), /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v].map(AE.num); // «16 ns» y «2.501» también valen
           const cerca = r => n.some(x => Number.isFinite(x) && AE.igual(x, r, c.tol == null ? 0.01 : c.tol));
-          const bien = c.op ? v === String(c.r) : typeof c.r === 'number' ? (cerca(c.r) || (/%/.test(v) && c.u !== '%' && AE.igual(n[0] / 100, c.r, c.tol || 0.01))) : [].concat(c.r).some(r => AE.norma(r) === AE.norma(v));
+          const bien = c.op ? v === String(c.r) : typeof c.r === 'number' ? (cerca(c.r) || (/%/.test(v) && c.u !== '%' && AE.igual(n[0] / 100, c.r, c.tol || 0.01))) : [].concat(c.r).some(r => (c.norma || AE.norma)(r) === (c.norma || AE.norma)(v));
           const oficial = !bien && c.oficial != null && cerca(c.oficial);
           l.className = bien || oficial ? 'si' : 'no'; s.textContent = bien ? 'Correcto' : oficial ? 'Es lo que pone la solución oficial. Lee el aviso.' : 'Revisa este valor'; ok += bien || oficial;
         }

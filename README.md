@@ -10,7 +10,7 @@ El progreso se guarda solo en tu navegador.
 | 01 | Introducción | pendiente |
 | 02 | Rendimiento y energía | pendiente |
 | 03 | [CPU](temas/03-cpu/index.html) | hecha |
-| 04 | Memoria caché | pendiente |
+| 04 | [Memoria caché](temas/04-cache/index.html) | hecha, pendiente de revisión |
 | 05 | Multiprocesadores | pendiente |
 | 06 | Procesadores, almacenamiento e infraestructuras | pendiente |
 | 07 | Laboratorios y práctica | pendiente |
@@ -35,7 +35,15 @@ node pruebas/navegador-03.js rutas
 node pruebas/navegador-03.js funciones
 ```
 
-Las dos últimas necesitan Playwright.
+```bash
+node pruebas/navegador-04.js rutas
+```
+
+```bash
+node pruebas/navegador-04.js funciones
+```
+
+Las de navegador necesitan Playwright.
 
 Apuntes no oficiales. El material original de la asignatura no está en este repositorio.
 Tipografía IBM Plex, con licencia OFL (`comun/fuentes/OFL.txt`).

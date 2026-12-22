@@ -39,12 +39,18 @@ Cada web carga, en este orden: `nucleo`, `app`, `pasos`, `crono` (si lo usa), `t
   { t: 'Subtítulo', f: [['Frase corta con [[hueco]].', 'L3_2 · 9']], ojo: ['Error típico.', 'L3_2 · 9'], extra: () => nodo } ] }
 
 // Ejercicio. r puede ser número (con tol relativa, 1 % por defecto), texto o una opción de op.
+// En un campo de texto, norma:(s)=>… cambia cómo se comparan respuesta y solución (por defecto, AE.norma).
 { id: 'corto', tipo: 'Grupo', t: 'Título', fte: 'Enero 2026 · C10', puntos: 1, enun: ['texto', () => nodo],
   campos: [{ t: 'Etiqueta', u: 'ciclos', r: 13 }], pistas: ['…'], sol: ['texto', () => nodo], aviso: 'si la oficial falla' }
 
 // Pregunta. c es el índice de la correcta; las opciones se barajan al mostrarlas.
 { p: '¿…?', o: ['a', 'b', 'c', 'd'], c: 0, e: 'Por qué.', f: 'L3_6 · 7' }
 ```
+
+## Color de cada web
+
+`--acento`, `--acento-suave` y `--sobre-acento` se pueden redefinir en un `<style>` del `index.html` de la web, después de `base.css`.
+La 03 usa el naranja por defecto y la 04, azul. `AE.montar({color})` cambia la línea de la pestaña activa.
 
 ## Estilo de los textos
 
