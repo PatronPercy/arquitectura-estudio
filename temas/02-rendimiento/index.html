@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendimiento y energía</title>
+<meta name="claude:search" content="Web de estudio en español sobre rendimiento y energía: ley de Amdahl y Gustafson, CPI, potencia y DVFS, MTTF, FIT y disponibilidad, ley de Moore y coste de un chip. Teoría con huecos, simuladores paso a paso, ejercicios de examen y test. Apuntes interactivos de Arquitectura de Computadores.">
+<link rel="stylesheet" href="../../comun/css/base.css">
+<style>
+/* colores de las series de las gráficas y piezas propias de este tema */
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+.formula{font:400 15px/1.55 var(--mono);background:var(--fondo2);border-radius:6px;padding:8px 12px;margin:6px 0;overflow-wrap:anywhere;max-width:80ch}
+.pasoslista{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.pasoslista li{border-left:3px solid var(--linea);padding:4px 0 4px 14px}
+.pasoslista li.on{border-color:var(--acento)}
+.filas{display:grid;gap:10px;margin:14px 0 8px}
+.filaed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px 12px;align-items:end;border-bottom:1px solid var(--linea);padding-bottom:10px}
+.filaed label{display:grid;gap:4px;color:var(--gris)}.filaed label.casilla{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--tinta)}
+.filaed input:not([type=checkbox]){width:100%}.filaed button{justify-self:start}
+.etapa{border:1.5px solid var(--linea);border-radius:8px;padding:10px 14px 14px;margin:0;display:grid;gap:8px}
+.etapa legend{font-weight:600;padding:0 6px}.etapa>button{justify-self:start}
+.etapa .filaed.disp{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;max-width:620px}
+.avisoitem{border-top:1px solid var(--linea);padding:14px 0}.avisoitem p{max-width:80ch}
+.enserie{color:var(--gris);font-size:14px;margin:6px 0}
+.barraap{display:grid;grid-template-columns:6.8em minmax(0,1fr) 5.2em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.barraap b{text-align:right;font-variant-numeric:tabular-nums}
+.barraap .pista{display:flex;gap:2px;height:22px;background:var(--fondo2);border-radius:4px;overflow:hidden}
+.barraap .pista i{display:block;background:var(--c);min-width:0}
+.barraap .pista i.pend{background:repeating-linear-gradient(135deg,var(--c) 0 4px,transparent 4px 8px)}
+.graf{margin:12px 0;max-width:860px}
+.graf-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--gris);margin:6px 0}
+.graf-leyenda i,.graf-pista i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.graf-eje{font-size:13.5px;color:var(--gris)}.graf-eje.x{text-align:center}
+.graf-zona{min-height:230px;width:100%;overflow:hidden}
+.graf svg{display:block;touch-action:pan-y}
+.graf text{font:13px var(--sans);fill:var(--gris)}.graf text.nom,.graf text.fuerte{fill:var(--tinta)}.graf text.fuerte{font-weight:600}
+.graf .rej{stroke:var(--linea);stroke-width:1;opacity:.6}.graf .ref{stroke:var(--gris);stroke-width:1.5;stroke-dasharray:6 4}
+.graf .linea{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.graf .linea.guion{stroke-dasharray:6 4}
+.graf .punto{fill:var(--tinta);stroke:var(--papel);stroke-width:2}.graf .guia{stroke:var(--tinta);stroke-width:1;opacity:.45}
+.graf-pista{position:absolute;top:8px;background:var(--papel);border:1.5px solid var(--linea);border-radius:6px;padding:6px 10px;font-size:13.5px;pointer-events:none;white-space:nowrap;z-index:3}
+@media(max-width:620px){.campos label:has(select){grid-column:1/-1}.filaed{grid-template-columns:repeat(2,minmax(0,1fr))}.etapa{padding-inline:10px}.etapa .filaed.disp{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px}.etapa .filaed button{padding-inline:8px}.barraap{grid-template-columns:6.4em minmax(0,1fr) 4.4em;gap:6px;font-size:14px}}
+</style>
+</head>
+<body>
+<noscript>Esta web necesita JavaScript.</noscript>
+<script src="../../comun/js/nucleo.js"></script>
+<script src="../../comun/js/app.js"></script>
+<script src="../../comun/js/pasos.js"></script>
+<script src="../../comun/js/teoria.js"></script>
+<script src="../../comun/js/ejercicios.js"></script>
+<script src="../../comun/js/test.js"></script>
+<script src="motores/base.js"></script>
+<script src="motores/amdahl.js"></script>
+<script src="motores/cpi.js"></script>
+<script src="motores/energia.js"></script>
+<script src="motores/fiabilidad.js"></script>
+<script src="motores/tendencias.js"></script>
+<script src="motores/roofline.js"></script>
+<script src="graficas.js"></script>
+<script src="simuladores.js"></script>
+<script src="teoria.js"></script>
+<script src="preguntas.js"></script>
+<script src="ejercicios.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
