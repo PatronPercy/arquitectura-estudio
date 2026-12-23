@@ -41,7 +41,7 @@
     if (typeof s === 'number') return s;
     s = String(s).trim().replace(/\s|%|€/g, '');
     if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, ''); // 31.481,48
-    s = s.replace(',', '.');
+    s = s.includes('/') ? s.replace(/,/g, '.') : s.replace(',', '.'); // 3,8/0,75
     const f = s.match(/^(-?[\d.]+)\/([\d.]+)$/);
     if (f) return Number(f[1]) / Number(f[2]);
     return s === '' ? NaN : Number(s);
