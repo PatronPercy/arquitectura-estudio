@@ -29,8 +29,9 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
 | E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del original | El 47,5 % es correcto comparando el mismo trabajo y contando solo energía dinámica. La deducción se lee mal: escribe E_rendimiento / E_eficiente = 0,25, que es el cociente al revés, y llama E_rendimiento al consumo de los 8 núcleos para luego dividirlo entre 8 | Alta en la redacción; el resultado no es un error |
-| E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» | Es reducirla **al** 60 % | Alta |
-| E2_1 · ej. 3, apartado 3 | 0,61 · 1,176 = 0,72 | Son las cifras de una rebaja del 15 %, no las de este ejercicio (70 % y 60 %), y el enunciado no tiene apartado 3. Con sus datos sale 0,49 | Alta |
+| E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» y un apartado 3 con 0,61 · 1,176 = 0,72 | Es reducirla **al** 60 %. El apartado 3 no está en el enunciado y usa las cifras de una rebaja del 15 %: con las de este ejercicio sale 0,49 | Alta |
+| Junio 2026 · C4 | Aplica Amdahl con el 40 % de las instrucciones | Vale si todas las clases tienen el mismo CPI, y el enunciado no lo dice. En el examen, escribe esa suposición | Media: no es un error |
+| Enero 2025 · C1 | MTTF como «tiempo medio entre fallos» | Es el tiempo medio **hasta** el fallo. La fórmula es correcta | Media, de vocabulario |
 
 ## Tema 03
 
@@ -50,7 +51,12 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
+| Enero 2026 · C8 y boletín de recorridos · ej. 1 | En el segundo bucle, «Total de fallos L2 = 1024» | Son fallos de L1. En L2 son todo aciertos, como dice después la propia solución. El resultado final es correcto | Alta |
 | Boletín de recorridos de código · ej. 2 | Presenta un código transformado | Es el mismo código del enunciado: falta el cambio a estructura de arrays. La tasa de 1/8 corresponde a la versión del examen de enero de 2026 | Alta |
+| L4_2 · 10 | Una casilla de la figura pone 43 bits de etiqueta de L1 | Son 28: 41 bits físicos menos 7 de índice y 6 de desplazamiento | Alta |
+
+No son errores, pero ayudan a leerlos: en E4_2 ej. 2.3, los 2,40 ns son solo de L1 y L2; con memoria son 3,36.
+En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en el examen, responde como la solución oficial.
 
 ## Tema 05
 
@@ -62,10 +68,20 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | E5_3 · ej. 2 | Los `sync` aseguran que los dos registros valen 1 | Solo impiden que los dos valgan 0. Además el código carga `z` donde va `x` | Alta |
 | L5_3 · 18 y 20 | Estados con `r1` | Son de `r2`: r1 es el valor que se escribe | Alta |
 
+## Tema 06
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| L6_2 · 20 | RAID 3 entrelaza bits | Las diapositivas 24 y 26 dicen bytes, que es lo que usa la web | Alta |
+| L6_2 · 27 | En RAID 5 un disco se llama «Disco P» | También guarda datos: la paridad está repartida | Alta |
+| L6_2 · 28 | En RAID 6 la paridad está «replicada» | Dos copias iguales no recuperan dos datos. Se entiende como doble redundancia, con dos paridades distintas | Media, de redacción |
+| L6_1 · 36 | «La NPU se implementa…» en la diapositiva de LPU | Habla de la LPU | Alta |
+| L6_1 · 44 | Hailo-8 como VPU | En las diapositivas 29 y 56 es una NPU | Media |
+
 ## Tema 07
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
 | `ejem4Single.c` | «No hay barrera» tras `single` | Sí la hay, salvo con `nowait`, como dice P1_1 · 7 | Alta |
 
-Los avisos de los temas 02, 04, 05 y 07 son de la primera lectura. Se volverán a comprobar al hacer cada web.
+Los avisos de los temas 05 y 07 son de la primera lectura. Se completan al integrar cada web.
