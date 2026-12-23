@@ -15,6 +15,10 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | Enero 2026 · C7 | «Se reduce a la mitad» y «fracción mejorable de 0.05» | La mejora es 4 y la fracción de tiempo, 1/6, que es lo que usa el cálculo. El resultado, 1,143, es correcto | Alta |
 | Enero 2025 · P2 d | 33 ciclos por vuelta con factor 4 | Válido, pero se puede bajar a 30. Erratas en los desplazamientos: 10016, 20016, 10024, 20024, 30016 y 30024 | Alta |
 | Enero 2025 · P2 c | Factor máximo 4 | Con 16 registros caben 5 copias y 100 es múltiplo de 5. Es 4 si solo valen potencias de 2 | Media |
+| Enero 2025 · P3 | El tercer acceso pone «Acierto escritura» como mensaje | Según su propio diagrama, el bus lleva una invalidación | Alta |
+| Junio 2026 · C12 | La lectura de P3 no tiene acción. El diagrama cambia «Solo lect» y «Lect/Escr» | Escribe «Respuesta dato». Modificado es lectura y escritura; Compartido, solo lectura | Alta en las etiquetas, media en la acción |
+| Junio 2025 · P4 b | El incremento del contador se queda en `seq_cst` | Correcto, pero puede ser `relaxed`: el enunciado pide lo más relajado posible | Alta |
+| Enero 2025 · C6 | `acq_rel` en `test_and_set` | Correcto, pero basta `acquire`, como en enero de 2026 | No es un error |
 | Enero 2026 · C9 | «La tasa de aciertos global sigue siendo 1/8» | Es la tasa de **fallos** | Alta |
 
 ## Tema 01
@@ -62,10 +66,11 @@ En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en e
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
-| L5_5 · 4 y 5 | La barrera compara `contador_local == np` | `contador++` devuelve el valor anterior, de 0 a np−1: nunca se cumple y nadie sale. Tiene que comparar con np−1 | Alta |
-| Boletín antiguo de barreras · ej. 2 | Se imprime (1,2) | Es (1,3), como corrige la versión E5_5 | Alta |
-| E5_3 · ej. 1 | Leer `n` directamente en el `while` no es atómico | En C11, leer un `atomic_int` sin función ya es atómico y secuencial. La carrera sobre `z` sí existe | Alta |
+| L5_5 · 4 y 5 | La barrera compara con `np` lo que devuelve `contador++` | Va de 0 a np−1: nadie es el último y nadie sale. Tiene que comparar con np−1 | Alta |
+| E5_3 · ej. 1 | `while (n < 1)` no lee de forma atómica | En C11, leer un `atomic_int` por su nombre es atómico. La carrera sobre `z` sí existe. En el examen, escribe `atomic_load` | Alta |
 | E5_3 · ej. 2 | Los `sync` aseguran que los dos registros valen 1 | Solo impiden que los dos valgan 0. Además el código carga `z` donde va `x` | Alta |
+| E5_3 · ej. 3 | No se puede asegurar nada | Vale para accesos normales en su máquina weak. Según C11, sin orden explícito es secuencial y sale 1, 3, 2. Contesta según lo que diga el enunciado y escribe la suposición | Media: dos lecturas |
+| E5_2 · diciembre de 2022 | La lectura de P3 no tiene acción del directorio | Falta «Respuesta dato» (Data value reply) | Alta |
 | L5_3 · 18 y 20 | Estados con `r1` | Son de `r2`: r1 es el valor que se escribe | Alta |
 
 ## Tema 06
@@ -89,5 +94,3 @@ En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en e
 | Enero 2026 · C6 | Incluye `<oneapi/tbb.hpp>` y escribe `v y` | La cabecera es `<oneapi/tbb.h>` y el parámetro, `v`. La lógica es correcta | Alta |
 
 No es un error: enero 2025 C2 y junio 2026 C1 miden la energía sin `-a`. Valen las dos formas; con `-a` es más prudente.
-
-Los avisos del tema 05 son de la primera lectura. Se completan al integrar la web.

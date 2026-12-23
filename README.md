@@ -11,7 +11,7 @@ El progreso se guarda solo en tu navegador.
 | 02 | [Rendimiento y energía](temas/02-rendimiento/index.html) | hecha |
 | 03 | [CPU](temas/03-cpu/index.html) | hecha |
 | 04 | [Memoria caché](temas/04-cache/index.html) | hecha |
-| 05 | Multiprocesadores | pendiente |
+| 05 | [Multiprocesadores](temas/05-multiprocesadores/index.html) | hecha |
 | 06 | [Procesadores, almacenamiento e infraestructuras](temas/06-infraestructuras/index.html) | hecha |
 | 07 | [Laboratorios y práctica](temas/07-laboratorios/index.html) | hecha |
 | 08 | Simulacro de examen | pendiente |

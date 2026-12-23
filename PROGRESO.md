@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 03 CPU | sí | motores 34/34, navegador 105/105 | hecha, con todo corregido | sí |
 | 04 Memoria caché | sí | motores 26/26, navegador 179/179 | hecha, con todo corregido | no hacía falta |
-| 05 Multiprocesadores | en marcha | — | — | — |
+| 05 Multiprocesadores | sí | motores 46/46, navegador 200/200 | hecha, con todo corregido | no hacía falta |
 | 02 Rendimiento y energía | sí | motores 31/31, navegador 213/213 | hecha, con todo corregido | no hacía falta |
 | 07 Laboratorios y práctica | sí | motores 33/33, navegador 194/194 | hecha, con todo corregido | no hacía falta |
 | 06 Infraestructuras | sí | motores 25/25, navegador 148/148 | hecha, con todo corregido | no hacía falta |
@@ -48,3 +48,9 @@
 - La revisión rehízo los 22 ejercicios y comparó planificaciones, carreras, ámbito de variables y la matriz dispersa con código propio y con GCC, sin discrepancias.
 - Corregidos un enunciado contradictorio, las esperas entre varios `critical` y un aviso injusto.
 - Sin comprobar: Slurm, `perf` y Ripes de verdad, que aquí no están disponibles.
+
+### 05 Multiprocesadores
+- 15 unidades, 7 simuladores, 22 ejercicios y 15 preguntas.
+- La revisión comparó MSI, MESI, MOESI, directorio, consistencia, atómicos, cerrojos y barreras con implementaciones propias. Las tablas de los exámenes coinciden.
+- Corregidos tres casos límite de consistencia y atómicos. Tras el arreglo, 108 000 programas de atómicos y 3400 de consistencia sin discrepancias.
+- El aviso de E5_3 ej. 3 era injusto: el ejercicio tiene dos lecturas válidas. Los avisos bajan de unos 20 a 10.
