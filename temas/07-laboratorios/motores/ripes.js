@@ -8,7 +8,7 @@
   m.lab2Expande = t => String(t).replace(/^([ \t]*(?:[A-Za-z_]\w*:[ \t]*)?)la[ \t]+([a-z]\d{1,2})[ \t]*,[ \t]*val[ \t]*$/gim, (q, ini, r) => `${ini}lui ${r}, 0x10000\naddi ${r}, ${r}, 0`);
 
   /** → {prog, N, regs, mono, sin, con} con ciclos, CPI e IPC de las tres máquinas */
-  m.lab2Corre = function (texto, { val = 42 } = {}) {
+  m.lab2Corre = function (texto, { val = 25 } = {}) {
     const prog = m.programa(m.lab2Expande(texto));
     const regs = {};     // en Ripes los registros empiezan a cero
     for (const s of prog.instr) for (const r of [s.dest, s.dato, ...s.fuentes]) if (r && r !== 'x0') regs[r] = 0;
@@ -34,9 +34,9 @@
   /** Los tres programas de las actividades, reescritos con otros registros y constantes, y dos alternativas */
   m.lab2Programas = {
     c1: ['li t0, 6', 'li t1, 15', 'add t2, t0, t1', 'sub t3, t1, t0', 'mul t4, t2, t3'].join('\n'),
-    c2: ['li t0, 0', 'li t1, 3', 'vuelta: addi t0, t0, 1', 'bne t0, t1, vuelta', 'add t2, t0, t0', 'add t3, t0, t0'].join('\n'),
-    c2b: ['li t0, 0', 'li t1, 3', 'addi t0, t0, 1', 'addi t0, t0, 1', 'addi t0, t0, 1', 'add t2, t0, t0', 'add t3, t0, t0'].join('\n'),
-    c3: ['la a0, val', 'lw t0, 0(a0)', 'add t1, t0, t2', 'addi t3, t4, 1', 'addi t5, t6, 2'].join('\n'),
-    c3b: ['lui a0, 0x10000', 'addi t3, t4, 1', 'addi a0, a0, 0', 'lw t0, 0(a0)', 'addi t5, t6, 2', 'add t1, t0, t2'].join('\n'),
+    c2: ['li t0, 2', 'li t1, 5', 'vuelta: addi t0, t0, 1', 'bne t0, t1, vuelta', 'add t2, t0, t0', 'add t3, t0, t0'].join('\n'),
+    c2b: ['li t0, 2', 'li t1, 5', 'addi t0, t0, 1', 'addi t0, t0, 1', 'addi t0, t0, 1', 'add t2, t0, t0', 'add t3, t0, t0'].join('\n'),
+    c3: ['la a0, val', 'lw t0, 0(a0)', 'add t1, t0, t2', 'addi t3, t4, 7', 'addi t5, t6, 9'].join('\n'),
+    c3b: ['lui a0, 0x10000', 'addi t3, t4, 7', 'addi a0, a0, 0', 'lw t0, 0(a0)', 'addi t5, t6, 9', 'add t1, t0, t2'].join('\n'),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

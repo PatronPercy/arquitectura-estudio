@@ -23,7 +23,10 @@
     const err = h('div'), res = h('div.cifras'), vista = h('div'), nota = h('p.nota'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), fin = h('div');
     const zona = h('div'), pasos = AE.pasos({ nombre: o.paso || 'Paso', alCambiar: pinta });
     let R = null;
-    const P = o.campos ? AE.campos(o.campos.map(d => ({ ...d, pre: o.id + '-' })), () => { casos.soltar(); calcula(); }) : null;
+    /** La persona ha cambiado algo: el caso preparado y su nota ya no valen */
+    const tocado = () => { casos.soltar(); nota.textContent = 'Has cambiado el caso.'; };
+    const P = o.campos ? AE.campos(o.campos.map(d => ({ ...d, pre: o.id + '-' })), () => { tocado(); calcula(); }) : null;
+    if (P) P.defs = o.campos;
     const casos = AE.casos(o.casos, c => { nota.textContent = c.nota || ''; o.pon(c, P); calcula(0); });
     function calcula(desde) {
       try {
@@ -31,7 +34,7 @@
         R = o.calcula(P ? P.leer() : {});
         AE.vaciar(err); vista.classList.remove('oculto');
         pasos.fijar(R.n, desde === 0 ? 0 : R.n);
-      } catch (e) { R = null; AE.vaciar(err, h('div.error', { role: 'alert' }, e.message)); vista.classList.add('oculto'); if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) console.error(e); }
+      } catch (e) { R = null; if (e.campo) { const d = P.el[e.campo].closest('details'); if (d) d.open = true; } AE.vaciar(err, h('div.error', { role: 'alert' }, e.message)); vista.classList.add('oculto'); if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) console.error(e); }
     }
     function pinta(t) {
       if (!R) return;
@@ -40,14 +43,20 @@
       AE.vaciar(relato, t === 0 ? h('p', 'Pulsa Siguiente o la flecha derecha. Antes de avanzar, intenta adivinar qué pasará.') : R.relato(t));
       AE.vaciar(fin, t >= R.n && R.final ? R.final() : null);
     }
-    AE.poner(vista, o.encima, res, zona, pasos.caja, relato, fin);
-    AE.poner(el, h('h2', o.t), h('p', o.intro), casos.caja, nota, o.entrada && o.entrada(() => { casos.soltar(); calcula(); }), P && P.caja, err, vista);
+    AE.poner(vista, res, zona, pasos.caja, relato, fin);
+    // «encima» (elegir modo) va fuera de la vista: un error no puede esconderlo
+    AE.poner(el, h('h2', o.t), h('p', o.intro), casos.caja, nota, o.encima, o.entrada && o.entrada(() => { tocado(); calcula(); }), P && P.caja, err, vista);
     casos.elegir(o.inicial || 0);
-    return { limpiar: () => pasos.limpiar(), calcula, pasos, P, casos, get R() { return R; } };
+    return { limpiar: () => pasos.limpiar(), calcula, pasos, P, tocado, get R() { return R; } };
   }
   const area = (id, etiqueta, filas, alCambiar) => { const a = h('textarea', { id, rows: filas, spellcheck: 'false', autocapitalize: 'none', oninput: () => alCambiar && alCambiar() }); return { a, caja: h('label.campos-area', { for: id }, etiqueta, a) }; };
   /** Si un campo desactivado se quedó mal escrito, se le devuelve su valor por defecto */
-  const activa = (P, id, si, def) => { const e = P.el[id]; e.disabled = !si; if (!si) { e.value = def; e.removeAttribute('aria-invalid'); e.style.borderColor = ''; } };
+  const activa = (P, id, si) => {
+    const e = P.el[id], d = P.defs.find(x => x.id === id); e.disabled = !si;
+    if (si) return;
+    if (d.tipo === 'num') { const x = AE.num(e.value); if (!Number.isFinite(x) || x < d.min || x > d.max || (d.paso == null && !Number.isInteger(x))) e.value = String(d.v).replace('.', ','); }
+    e.removeAttribute('aria-invalid'); e.style.borderColor = '';
+  };
 
   /** Líneas de tiempo por hilo. seg: [{hilo, ini, fin, txt, clase, col, tit, hoy}] */
   function gantt(p, total, seg, nombre = 'Hilo') {
@@ -83,9 +92,9 @@
       pon: (c, P) => P.poner({ ...base, ...c.cfg }),
       ajusta: P => {
         const tipo = P.el.tipo.value, perfil = P.el.perfil.value;
-        activa(P, 'chunk', tipo !== 'static', 2); activa(P, 'sobre', tipo === 'dynamic' || tipo === 'guided', 0);
-        activa(P, 'lista', perfil === 'mano', base.lista); activa(P, 'n', perfil !== 'mano', 16); activa(P, 'base', perfil !== 'mano', 1);
-        for (const k of ['ini', 'largo', 'factor']) activa(P, k, perfil === 'densa', base[k]);
+        activa(P, 'chunk', tipo !== 'static'); activa(P, 'sobre', tipo === 'dynamic' || tipo === 'guided');
+        activa(P, 'lista', perfil === 'mano'); activa(P, 'n', perfil !== 'mano'); activa(P, 'base', perfil !== 'mano');
+        for (const k of ['ini', 'largo', 'factor']) activa(P, k, perfil === 'densa');
       },
       calcula: v => {
         const costes = m.ompCostes(v), R = plan(v, costes, v.tipo), B = R.bloques;
@@ -163,7 +172,8 @@
   const ORDEN = s => String(s).trim().split(/[\s,;]+/).filter(Boolean).map(x => { if (!/^\d+$/.test(x)) throw new Error(`En el orden solo van números de hilo separados por espacios. No entiendo «${x}».`); return Number(x); });
   S.carrera = el => {
     const base = { protege: 'nada', hilos: 2, veces: 1, inicial: 0, suma: 1, orden: '' };
-    let antes = 'nada';
+    let antes = '';
+    const forma = P => [P.el.protege.value, P.el.hilos.value, P.el.veces.value].join();
     const OPTXT = { lee: 'leer x', suma: 'sumar', escribe: 'escribir x', atomico: 'leer-sumar-escribir de golpe', entra: 'entrar en la sección crítica', sale: 'salir de la sección crítica', local: 'sumar en su copia', combina: 'añadir su copia a x' };
     const M = marco(el, {
       id: 'car', paso: 'Paso', t: 'Condición de carrera, paso a paso', intro: 'Cada hilo hace x += 1. En la máquina son tres pasos: leer, sumar y escribir. Tú decides qué hilo avanza y puedes ver todos los resultados posibles.',
@@ -175,14 +185,14 @@
         { t: 'Uno detrás de otro', nota: 'Sin pisarse, el resultado es correcto.', cfg: { orden: '0 0 0 1 1 1' } },
         { t: 'El peor caso, 2 sumas', nota: 'Cada hilo suma 2 veces y x acaba en 2.', cfg: { veces: 2, orden: '0 1 1 1 0 0 1 0 0 0 1 1' } },
         { t: 'Con atomic', cfg: { protege: 'atomic' } }, { t: 'Con critical', cfg: { protege: 'critical' } }, { t: 'Con reduction', cfg: { protege: 'reduction', veces: 2 } }],
-      pon: (c, P) => { P.poner({ ...base, ...c.cfg }); antes = P.el.protege.value; },
-      ajusta: P => { if (P.el.protege.value !== antes) { antes = P.el.protege.value; P.el.orden.value = ''; } },
+      pon: (c, P) => { P.poner({ ...base, ...c.cfg }); antes = forma(P); },
+      ajusta: P => { if (forma(P) !== antes) { antes = forma(P); P.el.orden.value = ''; } },
       calcula: v => {
         const cfg = { protege: v.protege, hilos: v.hilos, veces: v.veces, inicial: v.inicial, suma: v.suma };
         const todo = m.ompCarrera(cfg), R = m.ompIntercalado(cfg, ORDEN(v.orden)), n = R.orden.length;
         const elige = t => h('div.fila', { role: 'group', 'aria-label': 'Elegir qué hilo avanza' }, h('span.nota', 'Que avance ahora:'), Array.from({ length: v.hilos }, (_, k) => {
           const e = R.estados[t], puede = t < n && e.pc[k] < R.prog.length && !(R.prog[e.pc[k]] === 'entra' && e.dueno >= 0);
-          return h('button.mini', { type: 'button', disabled: !puede, onclick: () => { M.P.el.orden.value = R.orden.slice(0, t).concat(k).join(' '); M.casos.soltar(); M.calcula(); M.pasos.ir(t + 1); } }, `Hilo ${k}`);
+          return h('button.mini', { type: 'button', disabled: !puede, onclick: () => { M.P.el.orden.value = R.orden.slice(0, t).concat(k).join(' '); M.tocado(); M.calcula(); M.pasos.ir(t + 1); } }, `Hilo ${k}`);
         }));
         return {
           n,
@@ -197,7 +207,7 @@
             return h('p', h('b', `Paso ${t}. Hilo ${k}: `), det); },
           cifras: () => [AE.cifra(f(R.estados[n].mem), 'x final en este orden', true), AE.cifra(f(todo.correcto), 'valor correcto'), AE.cifra(todo.resultados.length, todo.resultados.length === 1 ? 'resultado posible' : 'resultados posibles')],
           final: () => [h('h3', { style: 'margin-top:18px' }, 'Todos los finales posibles'),
-            AE.tabla(['x final', 'Intercalados', ''], todo.resultados.map(r => [h('b', f(r.valor)), `${f(r.casos, 0)} de ${f(todo.total, 0)}`, h('button.mini', { type: 'button', onclick: () => { M.P.el.orden.value = r.orden.join(' '); M.casos.soltar(); M.calcula(0); } }, `Ver cómo sale ${f(r.valor)}`)]), { num: [0] }),
+            AE.tabla(['x final', 'Intercalados', ''], todo.resultados.map(r => [h('b', f(r.valor)), `${f(r.casos, 0)} de ${f(todo.total, 0)}`, h('button.mini', { type: 'button', onclick: () => { M.P.el.orden.value = r.orden.join(' '); M.tocado(); M.calcula(0); } }, `Ver cómo sale ${f(r.valor)}`)]), { num: [0] }),
             h('p.nota', 'Contar intercalados no da probabilidades: en una máquina real unos órdenes salen mucho más que otros.')],
         };
       },
@@ -221,7 +231,7 @@
       id: 'reg', paso: 'Línea', t: 'single, master, barreras y nowait', intro: 'Escribe lo que hay dentro de una región paralela, una construcción por línea. Las rayas son tiempo de espera.',
       campos: [{ id: 'p', t: 'Hilos', tipo: 'num', v: 4, min: 1, max: 8 }],
       entrada: alCambiar => { A = area('reg-prog', 'Dentro de la región paralela', 6, alCambiar); A.a.classList.add('ancho'); return [A.caja, h('p.nota', h('code', 'todos d…'), ', ', h('code', 'single d [nowait]'), ', ', h('code', 'master d'), ', ', h('code', 'critical d'), ', ', h('code', 'barrier'), ', ', h('code', 'for c c c… [nowait]'), ', ', h('code', 'sections d d… [nowait]'), '. Los números son duraciones.')]; },
-      casos: [{ t: 'single', k: 'single', nota: 'Uno ejecuta y los demás esperan. Con la barrera la región tarda 10.' }, { t: 'single nowait', k: 'nowait', nota: 'El mismo sin barrera: nadie espera y la región tarda 7.' }, { t: 'master', k: 'master', nota: 'Solo el hilo 0, y nadie le espera.' }, { t: 'critical', k: 'critical', nota: 'Todos, de uno en uno.' }, { t: 'Dos for con nowait', k: 'for', nota: 'Los desequilibrios se compensan.' }, { t: 'Dos for con barrera', k: 'forb', nota: 'La barrera de en medio alarga el total.' }, { t: 'sections', k: 'secc', nota: 'Tres secciones para cuatro hilos.' }],
+      casos: [{ t: 'single', k: 'single', nota: 'Uno ejecuta y los demás esperan. Con la barrera la región tarda 10.' }, { t: 'single nowait', k: 'nowait', nota: 'El mismo sin barrera: nadie espera y la región tarda 7.' }, { t: 'master', k: 'master', nota: 'Solo el hilo 0. No hay barrera: los demás siguen.' }, { t: 'critical', k: 'critical', nota: 'Todos, de uno en uno.' }, { t: 'Dos for con nowait', k: 'for', nota: 'Los desequilibrios se compensan.' }, { t: 'Dos for con barrera', k: 'forb', nota: 'La barrera de en medio alarga el total.' }, { t: 'sections', k: 'secc', nota: 'Tres secciones para cuatro hilos.' }],
       pon: (c, P) => { A.a.value = EJ[c.k]; P.poner({ p: 4 }); },
       calcula: v => {
         const B = m.ompLeeRegion(A.a.value), R = m.ompRegion(B, v.p), n = B.length + 1, NOM = { espera: 'espera', todos: 'todos', single: 'single', master: 'master', critical: 'crit.', for: 'for', sections: 'secc.' };
@@ -263,7 +273,7 @@
       entrada: alCambiar => { A = area('csc-mat', 'Matriz A (una fila por línea; 0 o punto es un hueco)', 8, alCambiar); A.a.classList.add('ancho'); return A.caja; },
       casos: [{ t: 'Pequeña', k: 'peque', nota: 'La del ejercicio de la práctica.' }, { t: 'Zona densa', k: 'densa', nota: 'Dos columnas seguidas concentran el trabajo, como en la práctica.' }, { t: 'Columna enorme', k: 'enorme', nota: 'Ningún reparto puede partir una columna.' }, { t: 'Columnas vacías', k: 'vacias', nota: 'Las columnas sin no nulos no dan trabajo.' }],
       pon: (c, P) => { A.a.value = MAT[c.k]; A.a.rows = MAT[c.k].split('\n').length + 1; const n = MAT[c.k].split('\n')[0].split(' ').length; P.poner({ x: c.k === 'peque' ? '1 2 3 4' : uno(n), p: 2, coste: 1, sobre: 0, reparto: 'columnas' }); },
-      ajusta: P => { activa(P, 'x', modo === 'producto', P.el.x.value); activa(P, 'p', modo === 'reparto', 2); P.el.reparto.disabled = modo !== 'reparto'; activa(P, 'coste', modo === 'reparto', 1); activa(P, 'sobre', modo === 'reparto' && P.el.reparto.value === 'dynamic', 0); },
+      ajusta: P => { activa(P, 'x', modo === 'producto'); activa(P, 'p', modo === 'reparto'); activa(P, 'reparto', modo === 'reparto'); activa(P, 'coste', modo === 'reparto'); activa(P, 'sobre', modo === 'reparto' && P.el.reparto.value === 'dynamic'); },
       calcula: v => {
         const Mz = m.cscLee(A.a.value), C = m.cscDe(Mz);
         if (!C.nnz) throw new Error('La matriz no tiene ningún elemento distinto de cero.');
@@ -338,15 +348,15 @@
   S.slurm = el => {
     let A, M = null;
     const cab = (extra = [], part = 'avignon') => ['#!/bin/bash', '#SBATCH --job-name=medida', `#SBATCH --partition=${part}`, '#SBATCH --nodes=1', '#SBATCH --ntasks=1', ...extra, '#SBATCH --time=00:05:00', '#SBATCH --output=./salida/medida_%j.out', '#SBATCH --error=./salida/medida_%j.err'];
-    const BM = './benchmark $N $ITER 0.10 $NUM_HILOS', VARS = hilos => ['N=2000', 'ITER=100', `NUM_HILOS=${hilos}`];
+    const BM = './benchmark $N $ITER 0.10 $NUM_HILOS', CC = 'gcc -O3 -o benchmark benchmark.c -lm -lpthread', RES = 'salloc --partition=avignon --nodes=1 --time=00:05:00', VARS = hilos => ['N=2000', 'ITER=100', `NUM_HILOS=${hilos}`];
     const SC = {
       info: lineas([...cab(), '', 'echo "Nodo: $(hostname)"', 'lscpu', 'free -h']),
-      gpu: lineas([...cab([], 'gpus'), '', 'echo "Nodo: $(hostname)"', 'lscpu']),
-      bench: lineas([...cab(['#SBATCH --cpus-per-task=4']), '', 'gcc -O3 benchmark.c -o benchmark -lpthread -lm', ...VARS(4), BM]),
-      perf: lineas([...cab(['#SBATCH --cpus-per-task=4']), '', 'gcc -O3 benchmark.c -o benchmark -lpthread -lm', ...VARS(4), `perf stat -e task-clock,duration_time ${BM}`]),
-      mal: lineas(['#!/bin/bash', 'gcc -O3 benchmark.c -o benchmark -lpthread -lm', ...VARS(8), `salloc -p avignon -N 1 --time=00:05:00 perf stat -a -e power/energy-pkg/ ${BM}`]),
-      bien: lineas(['#!/bin/bash', 'gcc -O3 benchmark.c -o benchmark -lpthread -lm', ...VARS(8), `salloc -p avignon -N 1 --time=00:05:00 srun perf stat -a -e power/energy-pkg/ ${BM}`]),
-      prac: lineas([...cab([], 'stan'), '', 'export OMP_NUM_THREADS=16', 'gcc -o kernel2 kernel2.c -lm -fopenmp -O0', './kernel2 matriz.bin']),
+      gpu: lineas([...cab([], 'gpus'), '', 'echo "Nodo: $(hostname)"', 'lscpu', 'free -h']),
+      bench: lineas([...cab(['#SBATCH --cpus-per-task=4']), '', CC, ...VARS(4), BM]),
+      perf: lineas([...cab(['#SBATCH --cpus-per-task=4']), '', CC, ...VARS(4), `perf stat -e task-clock,duration_time ${BM}`]),
+      mal: lineas(['#!/bin/bash', CC, ...VARS(8), `${RES} perf stat -a -e power/energy-pkg/ ${BM}`]),
+      bien: lineas(['#!/bin/bash', CC, ...VARS(8), `${RES} srun perf stat -a -e power/energy-pkg/ ${BM}`]),
+      prac: lineas([...cab([], 'stan'), '', 'export OMP_NUM_THREADS=16', 'gcc -fopenmp -O0 -o kernel2 kernel2.c -lm', './kernel2 matriz.bin']),
       sin: lineas(['echo "Nodo: $(hostname)"', 'echo "Trabajo: $SLURM_JOB_ID"', 'lscpu']),
     };
     const DIRS = [['partition', 'Partición'], ['nodes', 'Nodos'], ['ntasks', 'Tareas'], ['cpus-per-task', 'CPU por tarea'], ['time', 'Tiempo límite']];
@@ -358,16 +368,16 @@
       else if (v) { let j = 0; ls.forEach((l, k) => { if (/^\s*#(!|SBATCH)/.test(l)) j = k + 1; }); ls.splice(j, 0, `#SBATCH --${clave}=${v}`); }
       A.a.value = ls.join('\n');
     };
-    const inputs = {};
+    const inputs = {}, avisoDir = h('p.nota');
     const editor = alCambiar => h('div.campos', DIRS.map(([k, t]) => { const e = h('input', { id: 'slu-' + id(k), autocomplete: 'off', oninput: () => { escribe(k, e.value); alCambiar(); } }); inputs[k] = e; return h('label', { for: e.id }, t, e); }));
     M = marco(el, {
       id: 'slu', paso: 'Paso', t: 'Leer un script de Slurm', intro: 'Cambia las directivas en las casillas o edita el script. El lector explica cada línea y avisa de lo que saldría mal.',
       campos: [{ id: 'modo', t: 'Cómo se lanza', tipo: 'sel', v: 'sbatch', op: [['sbatch', 'sbatch script.sh'], ['bash', 'bash script.sh']] }, { id: 'dur', t: 'El programa tarda (s)', tipo: 'num', v: 20, min: 0, max: 100000 }, { id: 'job', t: 'Identificador del trabajo', tipo: 'num', v: 5120, min: 1, max: 9999999 }],
-      entrada: alCambiar => { A = area('slu-script', 'Script', 14, alCambiar); A.a.classList.add('ancho'); return [A.caja, h('p.nota', 'Directivas (vacía: se quita la línea)'), editor(alCambiar)]; },
+      entrada: alCambiar => { A = area('slu-script', 'Script', 14, alCambiar); A.a.classList.add('ancho'); return [A.caja, avisoDir, editor(alCambiar)]; },
       casos: [{ t: 'Información del nodo', k: 'info', nota: 'Lab 1 · p. 5.' }, { t: 'En una GPU', k: 'gpu', nota: 'Solo cambia la partición.' }, { t: 'Benchmark', k: 'bench', nota: 'Con 4 CPU y 4 hilos.' }, { t: 'Con perf', k: 'perf', nota: 'Mide el tiempo desde fuera.' },
         { t: 'Energía sin srun', k: 'mal', modo: 'bash', nota: 'Así venía una primera versión del script de energía.' }, { t: 'Energía con srun', k: 'bien', modo: 'bash', nota: 'La corregida.' }, { t: 'Práctica sin reservar CPU', k: 'prac', dur: 40, nota: '16 hilos y ninguna línea cpus-per-task.' }, { t: 'Sin #!', k: 'sin', nota: 'Un script pensado para ejecutarse en la terminal, enviado con sbatch.' }],
       pon: (c, P) => { A.a.value = SC[c.k]; P.poner({ modo: c.modo || 'sbatch', dur: c.dur || 20, job: 5120 }); },
-      ajusta: P => { const cola = P.el.modo.value === 'sbatch'; activa(P, 'dur', cola, 20); activa(P, 'job', cola, 5120); },
+      ajusta: P => { const cola = P.el.modo.value === 'sbatch'; activa(P, 'dur', cola); activa(P, 'job', cola); for (const [k] of DIRS) if (inputs[k]) inputs[k].disabled = !cola; avisoDir.textContent = cola ? 'Directivas (vacía: se quita la línea)' : 'Con bash las directivas son comentarios: no se pueden usar aquí.'; },
       calcula: v => {
         const s = m.slurmLee(A.a.value), J = m.slurmJuzga(s, v), L = s.lineas;
         for (const [k] of DIRS) if (inputs[k] && inputs[k] !== document.activeElement) inputs[k].value = s.dir[k] || '';
@@ -379,7 +389,7 @@
           cifras: () => [AE.cifra(J.falla ? 'Mal' : J.avisos.some(a => a.nivel === 'ojo') ? 'Ojo' : 'Bien', 'veredicto', true), v.modo === 'sbatch' ? AE.cifra(J.cpus * J.tareas, 'CPU reservadas') : null, J.hilos ? AE.cifra(J.hilos, 'hilos del programa') : null],
           final: () => [h('h3', 'Qué ocurre'), AE.tabla(['', ''], [
             v.modo === 'sbatch' ? ['Partición', J.part] : null, ['Dónde se ejecuta', J.donde], ['Salida estándar', J.salida], ['Errores', J.errores],
-            v.modo === 'sbatch' && J.lim !== null && Number.isFinite(J.lim) ? ['Tiempo límite', `${J.lim} s`] : null].filter(Boolean)),
+            v.modo === 'sbatch' ? ['¿Termina a tiempo?', J.lim === null || !Number.isFinite(J.lim) ? `el script no fija un límite válido; el programa tarda ${f(v.dur)} s` : `${v.dur > J.lim ? 'no' : 'sí'}: tarda ${f(v.dur)} s y el límite son ${f(J.lim)} s`] : null].filter(Boolean)),
             J.avisos.length ? J.avisos.map(a => h(a.nivel === 'mal' ? 'div.error' : a.nivel === 'ojo' ? 'div.aviso' : 'p.nota', a.texto)) : h('p', 'No se ve ningún problema.')],
         };
       },
@@ -394,11 +404,11 @@
     const P2 = m.lab2Programas;
     const M = marco(el, {
       id: 'lab', paso: 'Ciclo', t: 'Los programas del laboratorio 2', intro: 'Tres procesadores para el mismo programa. El salto se predice no tomado y se resuelve en EX, como en Ripes. Aviso: estos ciclos no se han comparado con Ripes real.',
-      campos: [{ id: 'maq', t: 'Procesador', tipo: 'sel', v: 'sin', op: [['mono', 'Ciclo único'], ['sin', 'Sin forwarding'], ['con', 'Con forwarding']] }, { id: 'val', t: 'Dato guardado en val', tipo: 'num', v: 42, min: -1000000, max: 1000000 }],
+      campos: [{ id: 'maq', t: 'Procesador', tipo: 'sel', v: 'sin', op: [['mono', 'Ciclo único'], ['sin', 'Sin forwarding'], ['con', 'Con forwarding']] }, { id: 'val', t: 'Dato guardado en val', tipo: 'num', v: 25, min: -1000000, max: 1000000 }],
       entrada: alCambiar => { A = area('lab-prog', 'Programa (puedes editarlo)', 8, alCambiar); A.a.classList.add('ancho'); return A.caja; },
       casos: [{ t: 'Código 1, sin forwarding', k: 'c1', maq: 'sin', nota: 'Actividad 3.' }, { t: 'Código 1, con forwarding', k: 'c1', maq: 'con', nota: 'Actividad 4.' }, { t: 'Código 1, ciclo único', k: 'c1', maq: 'mono', nota: 'Actividad 2.' }, { t: 'Código 2: bucle', k: 'c2', maq: 'con', nota: 'Actividad 5.' }, { t: 'Código 2 sin saltos', k: 'c2b', maq: 'con', nota: 'Alternativa: desenrollar las 3 vueltas.' }, { t: 'Código 3', k: 'c3', maq: 'sin', nota: 'Actividad 6.' }, { t: 'Código 3 reordenado', k: 'c3b', maq: 'sin', nota: 'Alternativa: sumas independientes en los huecos.' }],
-      pon: (c, P) => { A.a.value = P2[c.k]; A.a.rows = P2[c.k].split('\n').length + 1; P.poner({ maq: c.maq, val: 42 }); },
-      ajusta: P => activa(P, 'val', /\bval\b|\blw\b/i.test(A.a.value), 42),
+      pon: (c, P) => { A.a.value = P2[c.k]; A.a.rows = P2[c.k].split('\n').length + 1; P.poner({ maq: c.maq, val: 25 }); },
+      ajusta: P => activa(P, 'val', /\bval\b|0x10000/i.test(A.a.value)),
       calcula: v => {
         const R = m.lab2Corre(A.a.value, { val: v.val }), r = R[v.maq];
         const filas = v.maq === 'mono' ? R.traza.map((s, i) => ({ texto: s.texto, celdas: { [i + 1]: { e: 'EX', x: '●' } } })) : r.filas;

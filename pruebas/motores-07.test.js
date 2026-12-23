@@ -220,7 +220,7 @@ test('Lab 2: los tres programas y sus alternativas', () => {
   const P = m.lab2Programas, r = k => m.lab2Corre(P[k]), tres = k => [r(k).mono.ciclos, r(k).sin.ciclos, r(k).con.ciclos];
   A.deepEqual(tres('c1'), [5, 13, 9]); A.deepEqual(tres('c2'), [10, 25, 18]); A.deepEqual(tres('c2b'), [7, 18, 11]); A.deepEqual(tres('c3'), [6, 16, 11]); A.deepEqual(tres('c3b'), [6, 14, 10]);
   A.equal(r('c2').con.porSaltos, 4); A.equal(r('c3').sin.detenciones, 6); A.equal(r('c3').con.detenciones, 1); A.equal(r('c3b').con.detenciones, 0);
-  A.equal(Object.fromEntries(r('c3').regs).t0, 42); A.equal(Object.fromEntries(r('c3').regs).t1, 42); A.equal(Object.fromEntries(r('c1').regs).t4, 189);
+  A.equal(Object.fromEntries(r('c3').regs).t0, 25); A.equal(Object.fromEntries(r('c3').regs).t1, 25); A.equal(Object.fromEntries(r('c2').regs).t2, 10); A.equal(Object.fromEntries(r('c1').regs).t4, 189);
   A.match(m.lab2Expande(P.c3), /lui a0, 0x10000\naddi a0, a0, 0/);
 });
 test('Lab 2: el motor de la 03 coincide con la segunda implementación en 4000 programas', () => {
