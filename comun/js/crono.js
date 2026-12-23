@@ -36,6 +36,7 @@
           const s = casillas.find(k => k.i === i + d[0] && k.c === c + d[1]);
           e.preventDefault(); if (s) s.inp.focus();
         });
+        inp.addEventListener('focus', () => inp.select());
         inp.addEventListener('input', () => { td.className = ''; });
         return td;
       })))));
