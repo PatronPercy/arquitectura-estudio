@@ -3,11 +3,11 @@
 | Web | Hecha | Pruebas | Revisión independiente | Aprobada |
 |---|---|---|---|---|
 | 03 CPU | sí | motores 34/34, navegador 105/105 | hecha, con todo corregido | sí |
-| 04 Memoria caché | en marcha | — | — | — |
+| 04 Memoria caché | sí | motores 26/26, navegador 179/179 | hecha, con todo corregido | no hacía falta |
 | 05 Multiprocesadores | en marcha | — | — | — |
-| 02 Rendimiento y energía | en marcha | — | — | — |
+| 02 Rendimiento y energía | sí | motores 31/31, navegador 213/213 | hecha, con todo corregido | no hacía falta |
 | 07 Laboratorios y práctica | en marcha | — | — | — |
-| 06 Infraestructuras | en marcha | — | — | — |
+| 06 Infraestructuras | sí | motores 25/25, navegador 148/148 | hecha, con todo corregido | no hacía falta |
 | 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
 | 08 Simulacro | — | — | — | — |
 
@@ -24,3 +24,21 @@
 - La revisión no encontró resultados erróneos: 30 000 casos de Flynn y 8000 repartos de tareas comparados con otra implementación.
 - Corregidos dos errores de contenido (una suma acumulada sí se puede repartir; la prueba del aviso de la gráfica) y las notas que se quedaban en pantalla al editar.
 - Se recortaron tres ejercicios y un simulador, porque el tema es corto.
+
+### 04 Memoria caché
+- 13 unidades, 6 simuladores, 19 ejercicios y 15 preguntas.
+- La revisión no encontró ningún resultado erróneo. Comparó las cachés, el búfer y los tiempos con implementaciones propias en más de 50 000 casos y compiló el código de las transformaciones.
+- E4_3 no tiene solución oficial. Sale 5/56, 1 y 5/56 en el ejercicio 1, y 13/28, 5/26 y 5/56 en el 2, leyendo `d` una vez por vuelta.
+- Corregidos dos textos, controles que bloqueaban el simulador y avisos que no eran errores.
+
+### 02 Rendimiento y energía
+- 13 unidades, 10 simuladores, 20 ejercicios y 15 preguntas.
+- La revisión recalculó los 20 ejercicios y comparó los motores en 50 000 rondas al azar, sin discrepancias.
+- Corregidos un CPI medio mal puesto, resultados que se veían antes de empezar y la evolución de la frecuencia (un 15 % al año hasta finales de los 80 y un 40 % después).
+- De nueve avisos quedan cinco. Dos de la primera lectura estaban mal y se han rehecho.
+
+### 06 Infraestructuras
+- 9 unidades, 7 simuladores, 18 ejercicios (17 propios, no hay boletín) y 15 preguntas.
+- La revisión comparó RAID en 60 000 configuraciones al azar, el array sistólico y el disco, sin discrepancias.
+- La teoría bajó de 261 a 153 huecos: los modelos y cifras comerciales están en tablas de consulta.
+- Quitada la conclusión de que la TPU acaba antes que la GPU: los datos no la sostienen.
