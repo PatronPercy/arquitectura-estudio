@@ -13,7 +13,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const cifra = () => p.locator('.cifras .clave b').first().innerText();
   const fin = async () => { const x = p.getByRole('button', { name: 'Ir al final' }); if (await x.isEnabled()) await x.click(); }, caso = n => p.getByRole('button', { name: n, exact: true }).click();
   const texto = () => p.locator('main').innerText();
-  const SIM = ['planificacion', 'ambito', 'carrera', 'region', 'csc', 'perf', 'slurm', 'lab2'], NU = 14, RUT = ['inicio', ...Array.from({ length: NU }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
+  const SIM = ['perf', 'planificacion', 'ambito', 'carrera', 'region', 'slurm', 'lab2', 'csc'], NU = 12, RUT = ['inicio', ...Array.from({ length: NU }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
   const desborde = q => q.evaluate(() => { const W = document.documentElement.clientWidth; return document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('.rueda,pre,.pest')).slice(0, 3).map(e => e.tagName + '.' + e.className) : []; });
 
   if (parte !== 'funciones') {
@@ -32,13 +32,28 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   if (parte !== 'rutas') {
   await prueba('unidades, frases con fuente y hueco', async () => { await ve('teoria-1'); assert.equal(await p.evaluate(() => AE.teoria07.length), NU); });
   await prueba('modo Repaso: aciertos, fallos y variantes', async () => {
-    await ve('teoria-8'); await p.getByRole('button', { name: 'Repaso' }).click(); const n = await p.locator('.hueco input').count(); assert.ok(n > 15);
-    await p.locator('.hueco input').first().fill('PRIVADA'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.ok').count(), 1);
+    await ve('teoria-5'); await p.getByRole('button', { name: 'Repaso' }).click(); const n = await p.locator('.hueco input').count(); assert.ok(n >= 15);
+    await p.locator('.hueco input').first().fill('ESCRIBE'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.ok').count(), 1);
     await p.locator('.hueco input').first().fill('nada'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.no').count(), 1);
-    while (await p.locator('.hueco button').count()) await p.locator('.hueco button').first().click(); assert.match(await p.locator('.barra-modo').innerText(), /Unidad terminada/); await p.getByRole('button', { name: 'Estudio' }).click(); assert.ok(await p.locator('mark').count() > 15);
+    while (await p.locator('.hueco button').count()) await p.locator('.hueco button').first().click(); assert.match(await p.locator('.barra-modo').innerText(), /Unidad terminada/); await p.getByRole('button', { name: 'Estudio' }).click(); assert.ok(await p.locator('mark').count() >= 15);
   });
-  await prueba('huecos: todas las respuestas y variantes se aceptan', async () => {
-    const malas = await p.evaluate(() => { const llano = s => AE.norma(s).replace(/-/g, '').replace(/(\d)\.(?=\d{3}$)/, '$1').replace(/s$/, ''); return AE.teoria07.flatMap(u => u.bloques.flatMap(x => [...x.f, ...(x.ojo ? [x.ojo] : [])])).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].flatMap(q => q[1].split('|'))).filter(x => !llano(x)); });
+  await prueba('huecos: cada uno acepta su respuesta y todas sus variantes', async () => {
+    await ve('teoria-1');
+    const r = await p.evaluate(() => {
+      let n = 0; const malas = [], caja = document.body.appendChild(document.createElement('div'));
+      for (const f of AE.teoria07.flatMap(u => u.bloques.flatMap(x => [...x.f, ...(x.ojo ? [x.ojo] : [])]))) for (const q of f[0].matchAll(/\[\[(.+?)\]\]/g)) for (const v of q[1].split('|')) {
+        const nodos = AE.frase(q[0], true, () => {}).filter(Boolean); AE.vaciar(caja, nodos);
+        const inp = caja.querySelector('.hueco input'); inp.value = v; inp.dispatchEvent(new Event('blur')); n++;
+        if (!caja.querySelector('.hueco.ok')) malas.push(q[1] + ' ← ' + v);
+      }
+      caja.remove(); return { n, malas };
+    });
+    assert.deepEqual(r.malas, []); assert.ok(r.n > 400, String(r.n));
+  });
+  await prueba('huecos: las respuestas que pidió la revisión', async () => {
+    const pares = [['da el tiempo', 'total de ejecución'], ['dividiendo la energía', 'tiempo de ejecución'], ['se divide entre las', 'núcleos'], ['Ripes decide si salta', 'la etapa de ejecución'], ['Ripes decide si salta', 'etapa EX'], ['deja la decisión', 'el compilador'], ['devuelve tiempo de', 'wall clock'], ['`master` hace que', 'hilo 0'], ['solo cubre', 'una'], ['la zona densa vuelve', 'un solo']];
+    const malas = await p.evaluate(ps => { const caja = document.body.appendChild(document.createElement('div')), fs = AE.teoria07.flatMap(u => u.bloques.flatMap(x => x.f));
+      const out = ps.filter(([clave, v]) => { const f = fs.find(x => x[0].includes(clave)); if (!f) return true; AE.vaciar(caja, AE.frase(f[0], true, () => {}).filter(Boolean)); const inp = caja.querySelector('.hueco input'); inp.value = v; inp.dispatchEvent(new Event('blur')); return !caja.querySelector('.hueco.ok'); }); caja.remove(); return out; }, pares);
     assert.deepEqual(malas, []);
   });
   const espera = {
@@ -46,7 +61,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     ambito: { 'Ej. 6 mal: shared': '?', 'Ej. 6 mal: private': '44', 'Ej. 6 bien: reduction': '13', 'Ej. 6: firstprivate': '44', 'Ej. 6: first + last': '26', 'Ej. 6: solo lastprivate': '?', 'Ej. 9: sumar 1…100': '5050', 'Escribir en una compartida': '10 o 20 o 30 o 40' },
     carrera: { 'Los dos leen antes de escribir': '1', 'Uno detrás de otro': '2', 'El peor caso, 2 sumas': '2', 'Con atomic': '2', 'Con critical': '2', 'Con reduction': '4' },
     region: { 'single': '10', 'single nowait': '7', 'master': '9', 'critical': '10', 'Dos for con nowait': '10', 'Dos for con barrera': '16', 'sections': '7' },
-    perf: { 'Una sola medida': '128,2 W', 'Práctica: static': '508 J', 'Práctica: dynamic,1': '153 J', 'Comparar versiones': '153 J' },
+    perf: { 'Una sola medida': '128,2 W', 'Reparto estático': '500 J', 'Reparto dinámico': '150 J', 'Comparar versiones': '150 J' },
     slurm: { 'Información del nodo': 'Bien', 'En una GPU': 'Bien', 'Benchmark': 'Bien', 'Con perf': 'Bien', 'Energía sin srun': 'Mal', 'Energía con srun': 'Bien', 'Práctica sin reservar CPU': 'Ojo', 'Sin #!': 'Mal' },
     lab2: { 'Código 1, sin forwarding': '13', 'Código 1, con forwarding': '9', 'Código 1, ciclo único': '5', 'Código 2: bucle': '18', 'Código 2 sin saltos': '11', 'Código 3': '16', 'Código 3 reordenado': '14' },
   };
@@ -61,7 +76,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await prueba('lab2: cambiar de procesador y errores', async () => { await ve('sim-lab2'); await p.locator('#c-lab-maq').selectOption('con'); await fin(); assert.equal(await cifra(), '9'); assert.ok(await p.locator('#c-lab-val').isDisabled()); await p.getByRole('button', { name: 'Código 3', exact: true }).click(); assert.ok(await p.locator('#c-lab-val').isEnabled()); await p.locator('#lab-prog').fill('add t0, t1'); assert.match(await p.locator('.error').innerText(), /Línea 1/); });
   await prueba('al cambiar algo, la nota del caso deja de valer', async () => {
     const cambios = { planificacion: () => p.locator('#c-pla-p').fill('3'), ambito: () => p.locator('#c-amb-inicial').fill('9'), carrera: () => p.getByRole('button', { name: 'Hilo 1' }).click(), region: () => p.locator('#reg-prog').fill('todos 1'), csc: () => p.locator('#csc-mat').fill('1 0\n0 1\n'), perf: () => p.locator('#perf-dat').fill('a; 1; 2'), slurm: () => p.locator('#slu-d_nodes').fill('2'), lab2: () => p.locator('#c-lab-maq').selectOption('con') };
-    for (const s in cambios) { await ve('sim-' + s); if (s === 'csc') await p.locator('#c-csc-x').fill('1 1 1 1'); else await cambios[s](); assert.match(await texto(), /Has cambiado el caso\./, s); assert.equal(await p.locator('.casos button[aria-pressed=true]').count(), 0, s); }
+    for (const s in cambios) { await ve('sim-' + s); if (s === 'csc') await p.locator('#c-csc-x').fill('1 1 1 1'); else await cambios[s](); assert.match(await texto(), /Has cambiado el caso: pulsa su botón/, s); assert.equal(await p.locator('.casos button[aria-pressed=true]').count(), 0, s); }
     await ve('sim-planificacion'); await caso('Creciente, static'); assert.doesNotMatch(await texto(), /Has cambiado/);
   });
   await prueba('un campo desactivado con un valor no válido no bloquea, y uno válido se conserva', async () => {
@@ -76,9 +91,14 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await ve('sim-carrera'); await p.locator('#c-car-orden').fill('1 1 1'); await p.locator('#c-car-veces').fill('2'); await limpio('carrera');
   });
   await prueba('huecos: sinónimos y plurales', async () => {
-    const casos = [['teoria-7', 'Las ___ tienen que ser', 'iteración'], ['teoria-7', 'Va bien cuando', 'iguales'], ['teoria-1', 'elige la', 'particiones'], ['teoria-6', 'Se arregla con', 'reducciones'], ['teoria-12', 'contiene sus', 'valor'], ['teoria-8', 'Puede haber', 'múltiples']];
+    const casos = [['teoria-6', 'no reparte', 'iteración'], ['teoria-6', 'Va bien cuando', 'iguales'], ['teoria-10', 'piden recursos', 'opciones'], ['teoria-5', 'Se arregla con', 'reducciones'], ['teoria-1', 'eventos', 'core'], ['teoria-7', 'Puede haber', 'múltiples']];
     for (const [r, , resp] of casos) { await ve(r); await p.getByRole('button', { name: 'Repaso' }).click(); const n = await p.locator('.hueco input').count(); let vale = false; for (let i = 0; i < n && !vale; i++) { const x = p.locator('.hueco input').nth(i); const antes = await p.locator('.hueco.ok').count(); await x.fill(resp); await x.press('Enter'); vale = await p.locator('.hueco.ok').count() > antes; } assert.ok(vale, resp); await p.getByRole('button', { name: 'Estudio' }).click(); }
   });
+  await prueba('perf: el punto de millares se avisa', async () => { await ve('sim-perf'); await p.locator('#perf-dat').fill('a; 1; 1.152\nb; 1; 1.152,5'); await fin(); assert.match(await texto(), /se ha leído como 1152/); assert.match(await texto(), /1152,5/); await p.locator('#c-perf-reposo').fill('1.000'); await fin(); assert.match(await texto(), /Reposo: «1\.000» se ha leído como 1000/); await p.locator('#c-perf-reposo').fill('x'); assert.match(await p.locator('.error').innerText(), /reposo/); });
+  await prueba('slurm: varias opciones, sin límite y variable delante de la orden', async () => { await ve('sim-slurm'); await p.locator('#slu-script').fill('#!/bin/bash\n#SBATCH -N 1 -c 4\n#SBATCH --time=0\nOMP_NUM_THREADS=8 ./p'); assert.equal(await p.locator('#slu-d_nodes').inputValue(), '1'); assert.equal(await p.locator('#slu-d_cpus_per_task').inputValue(), '4'); await fin(); assert.match(await texto(), /pide no tener límite/); assert.match(await texto(), /8 hilos y se reservan 4/); await p.locator('#slu-d_cpus_per_task').fill('8'); assert.match(await p.locator('#slu-script').inputValue(), /#SBATCH -N 1 --cpus-per-task=8\n/); await p.locator('#slu-script').fill('#!/bin/bash\n#SBATCH --time=1-00:00:00\n./p'); await fin(); assert.equal(await cifra(), 'Bien'); });
+  await prueba('región: dos critical seguidos', async () => { await ve('sim-region'); await p.locator('#c-reg-p').fill('2'); await p.locator('#reg-prog').fill('todos 0 100\ncritical 2\ncritical 2'); await fin(); assert.equal(await cifra(), '104'); });
+  await prueba('avisos: dos apartados y qué responder', async () => { await ve('avisos'); const h = await p.locator('main h3').allInnerTexts(); assert.deepEqual(h, ['Afecta al examen', 'Curiosidades']); const n = await p.locator('main .avisos').first().locator('li').count(); assert.equal(await p.locator('main .avisos').first().getByText('En el examen, responde:').count(), n); assert.doesNotMatch(await texto(), /2924|script3|sin `srun`/); });
+  await prueba('inicio y clausulas: textos corregidos', async () => { await ve('inicio'); assert.match(await texto(), /Aquí no se escribe C/); await ve('ejercicios'); const t = await p.locator('#ej-clausulas').innerText(); assert.match(t, /Los bucles \(2\) a \(4\)/); for (const k of [1, 2, 3, 4]) assert.ok(t.includes(`// (${k})\n`), `etiqueta ${k} al principio`); });
   await prueba('perf: datos mal escritos', async () => { await ve('sim-perf'); await p.locator('#perf-dat').fill('a; 2'); assert.match(await p.locator('.error').innerText(), /Línea 1/); });
   await prueba('todos los ejercicios: la respuesta esperada se da por buena y la solución se abre', async () => {
     await ve('ejercicios'); const n = await p.locator('.ejer').count(); assert.ok(n >= 18);
@@ -86,7 +106,6 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     for (const e of R) { const a = p.locator('#ej-' + e.id); for (const [i, v] of e.r.entries()) { const c = p.locator(`#r-${e.id}-${i}`); (await c.evaluate(x => x.tagName)) === 'SELECT' ? await c.selectOption(v) : await c.fill(v); } await a.getByRole('button', { name: 'Corregir' }).click(); assert.equal(await a.locator('.resp .si').count(), e.r.length, e.id); await a.getByRole('button', { name: 'Ver la solución' }).click(); assert.ok((await a.locator('.sol').innerText()).length > 40, e.id); }
     assert.deepEqual(await desborde(p), []);
     await p.locator('#r-ene26c1-0').fill('99'); await p.locator('#ej-ene26c1').getByRole('button', { name: 'Corregir' }).click(); assert.equal(await p.locator('#ej-ene26c1 .no').count(), 1);
-    await p.locator('#r-medidas-1').fill('13,3'); await p.locator('#ej-medidas').getByRole('button', { name: 'Corregir' }).click(); assert.equal(await p.locator('#ej-medidas .no').count(), 0, 'vale el valor de la memoria');
     if (out) for (const id of ['ene25p4', 'lab2datos', 'reparto']) await p.locator('#ej-' + id).screenshot({ path: `${out}/ej-${id}.png` });
   });
   await prueba('ejercicios en móvil con las soluciones abiertas, sin desbordes', async () => { const q = await nueva(390, 800, 'dark'); await q.goto(u + '#ejercicios'); await q.waitForSelector('.ejer'); await q.evaluate(() => document.querySelectorAll('.ejer').forEach(a => [...a.querySelectorAll('button')].find(x => x.textContent === 'Ver la solución').click())); assert.deepEqual(await desborde(q), []); if (out) await q.locator('#ej-ene26c6').screenshot({ path: `${out}/ej-ene26c6-390.png` }); await q.context().close(); });

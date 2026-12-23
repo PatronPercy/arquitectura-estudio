@@ -30,9 +30,9 @@
         h('p.nota', `Tiempo ${R.total}. Speedup ${AE.fmt(R.speedup, 2)} con 4 hilos.`));
     };
     pinta();
-    AE.poner(el, h('h1', 'Laboratorios, OpenMP y la práctica'), h('p', { style: 'font-size:19px;margin:14px 0 22px' }, 'Leer código paralelo, medirlo y repartirlo bien. En el examen no se escribe C: se lee, se elige y se calcula.'),
+    AE.poner(el, h('h1', 'Laboratorios, OpenMP y la práctica'), h('p', { style: 'font-size:19px;margin:14px 0 22px' }, 'Leer código paralelo, medirlo y repartirlo bien. Aquí no se escribe C: se lee, se elige y se calcula.'),
       h('div.panel', demo),
-      h('div.fila', { style: 'margin:22px 0 40px' }, h('a.boton.pri', { href: '#teoria-1' }, te ? `Seguir con la teoría (${te} de ${nT} repasadas)` : 'Empezar por la teoría'), h('a.boton', { href: '#sim-planificacion' }, 'Ir a los simuladores'), h('a.boton', { href: '#ejercicios' }, nE ? `Ejercicios (${nE} resueltos)` : 'Hacer ejercicios'), h('a.boton', { href: '#test' }, p.test != null ? `Test (mejor marca: ${Math.round(p.test * 15)} de 15)` : 'Hacer el test')),
+      h('div.fila', { style: 'margin:22px 0 40px' }, h('a.boton.pri', { href: '#teoria-1' }, te ? `Seguir con la teoría (${te} de ${nT} repasadas)` : 'Empezar por la teoría'), h('a.boton', { href: '#sim-perf' }, 'Ir a los simuladores'), h('a.boton', { href: '#ejercicios' }, nE ? `Ejercicios (${nE} resueltos)` : 'Hacer ejercicios'), h('a.boton', { href: '#test' }, p.test != null ? `Test (mejor marca: ${Math.round(p.test * 15)} de 15)` : 'Hacer el test')),
       h('h2', 'Quién ejecuta y quién espera'), AE.tabla(['Construcción', 'Quién ejecuta', '¿Barrera al final?', 'Fuente'], REGLAS.map(r => [h('code', r[0]), r[1], r[2], AE.fuente(r[3])])),
       h('h2', { style: 'margin-top:44px' }, 'Las cláusulas de datos'), AE.tabla(['Cláusula', 'Variables', 'Valor al empezar', 'Al salir', 'Fuente'], DATOS.map(r => [h('code', r[0]), r[1], r[2], r[3], AE.fuente(r[4])])),
       h('h2', { style: 'margin-top:44px' }, 'Simuladores'), h('div.unidades', AE.sims07.lista.map(([id, n, d]) => h('a', { href: '#sim-' + id }, n, h('span', d)))));
@@ -42,18 +42,19 @@
     AE.poner(el, h('nav.unidades', { 'aria-label': 'Simuladores', style: 'margin-top:0' }, L.map(([k, n, d]) => h('a', { href: '#sim-' + k, 'aria-current': k === id ? 'true' : null }, n, h('span', d)))));
     const c = h('div'); el.append(c); AE.centrar(el); return AE.sims07[id](c);
   }
-  const AVISOS = [
-    ['Ejemplos OpenMP · ej. 4', 'Un comentario dice que tras `single` no hay barrera. La hay, salvo con `nowait`. El mensaje del `single` puede salir antes que algún «antes» de otro hilo, pero nunca después de un «después».', 'Alta', 'quien'],
-    ['Ejemplos OpenMP · ej. 6 (mal)', 'Un comentario dice que `b` tampoco es predecible. Las copias privadas no lo son, pero el `printf` de fuera imprime la original, que sigue en 44 (P1_1 · 16).', 'Alta, con un compilador actual', 'clausulas'],
-    ['Ejemplos OpenMP · ej. 5', 'Se afirma que con 2 secciones y 4 hilos ejecutan una sección dos hilos distintos. No está garantizado: en una prueba propia con GCC, el mismo hilo hizo las dos en 2924 de 3000 ejecuciones. Además, las sumas sobre `comun` sin proteger son una carrera.', 'Alta', 'quien'],
-    ['Ejemplos OpenMP · ej. 2 y 3', 'Se justifica el `critical` diciendo que `printf` no es seguro entre hilos. En C11 y POSIX cada llamada bloquea el flujo. En el ejemplo 2 el `critical` sí hace falta, por el `x++`.', 'Alta: el programa es correcto, la explicación no', null],
-    ['Lab 1 · p. 3 y Práctica · p. 3', 'Dicen que stan tiene 128 núcleos físicos. La salida de `lscpu` da 56 físicos y 112 lógicos (Enero 2026 · C1 y Memoria · p. 3).', 'Alta: las dos cifras no pueden ser ciertas', 'ene26c1'],
-    ['Lab 1 · script de energía (copia antigua)', 'Lanza `salloc … perf` sin `srun`: perf mide el nodo de acceso, no el reservado. La copia más reciente ya añade `srun`.', 'Alta', null],
-    ['Lab 1 · script3', 'Un comentario dice que el programa recibe los núcleos asignados por Slurm. Recibe la variable de hilos escrita a mano: si cambias `--cpus-per-task`, cambia también la variable.', 'Alta', null],
-    ['P1_1 · 29 y 30', 'Dicen que `atomic` se limita a lo que soporta el hardware o la ISA. OpenMP lo admite con cualquier tipo aritmético: si no hay instrucción, el compilador hace un bucle de comparar e intercambiar o usa un cerrojo. La restricción real es la forma de la sentencia.', 'Media: es una simplificación', null],
-    ['Enero 2026 · C6', 'La solución incluye `<oneapi/tbb.hpp>`, que no existe en oneTBB (es `<oneapi/tbb.h>`), y escribe `v y` como nombre del primer parámetro. La lógica es correcta.', 'Alta: erratas', 'ene26c6'],
-    ['Enero 2026 · C4 y Junio 2026 · C2', 'Con Valgrind 3.21 o posterior, cachegrind no simula la caché salvo que se pida `--cache-sim=yes`. Comprobado con la 3.22. Con versiones anteriores las respuestas son correctas.', 'Media: depende de la versión', 'jun26c2'],
-    ['Enero 2025 · C2 y Junio 2026 · C1', 'Miden la energía sin `-a`. Los contadores son de todo el procesador y el laboratorio usa `-a`: inclúyelo.', 'Media: puede depender de la versión de perf', 'jun26c1'],
+  /* [dónde, qué pasa, seguridad, qué responder, ejercicio] */
+  const AFECTAN = [
+    ['Ejemplos OpenMP · ej. 4', 'Un comentario dice que tras `single` no hay barrera. La hay, salvo con `nowait`. El mensaje del `single` puede salir antes que algún «antes» de otro hilo, pero nunca después de un «después».', 'Alta', '`single` tiene barrera implícita al final, salvo con `nowait`.', 'quien'],
+    ['Ejemplos OpenMP · ej. 6 (mal)', 'Un comentario dice que `b` tampoco es predecible. Las copias privadas no lo son, pero el `printf` de fuera imprime la original, que sigue en 44 (P1_1 · 16).', 'Alta, con un compilador actual', 'las copias de `private` empiezan indeterminadas y la original no cambia.', 'clausulas'],
+    ['Ejemplos OpenMP · ej. 5', 'Se afirma que con 2 secciones y 4 hilos ejecutan una sección dos hilos distintos. No está garantizado: en una prueba propia con GCC, muchas veces el mismo hilo hizo las dos. Además, las sumas sobre `comun` sin proteger son una carrera.', 'Alta', 'cada sección se ejecuta una vez, sin garantizar qué hilo. Escribir la misma variable sin proteger es una carrera.', 'quien'],
+    ['Lab 1 · p. 3', 'Dice que stan tiene 128 núcleos físicos. La Práctica habla de 128 núcleos, sin decir de qué tipo. El `lscpu` del examen da 56 físicos y 112 lógicos.', 'Alta', 'con el `lscpu` del enunciado: físicos = núcleos por socket × sockets.', 'ene26c1'],
+    ['Enero 2026 · C6', 'La solución incluye `<oneapi/tbb.hpp>`, que no existe en oneTBB, y escribe `v y` como nombre del primer parámetro. La lógica es correcta.', 'Alta: erratas', 'la cabecera es `<oneapi/tbb.h>` y el parámetro se llama `v`.', 'ene26c6'],
+    ['Junio 2026 · C2', 'Desde Valgrind 3.21, cachegrind no simula la caché si no se pide `--cache-sim=yes`. Comprobado con la 3.22.', 'Media: depende de la versión', 'como la solución oficial. La opción `--cache-sim=yes` es un añadido que puedes mencionar.', 'jun26c2'],
+    ['Enero 2025 · C2 y Junio 2026 · C1', 'Las soluciones miden la energía sin `-a`. No es un error. El laboratorio pone `-a` porque los contadores son de todo el procesador.', 'Matiz', 'valen las dos formas; `-a` es la prudente.', 'jun26c1'],
+  ];
+  const CURIOSIDADES = [
+    ['Ejemplos OpenMP · ej. 2 y 3', '`printf` sí es seguro entre hilos en C11 y POSIX; en el ejemplo 2 el `critical` hace falta por el `x++`.'],
+    ['P1_1 · 29 y 30', '`atomic` no se limita a lo que tenga la ISA: si falta la instrucción, el compilador usa un bucle de comparar e intercambiar o un cerrojo.'],
   ];
   const SUPUESTOS = [
     'Planificaciones: static sin chunk da una iteración más a los primeros hilos. guided da max(chunk, ⌈restantes / hilos⌉), como GCC. Si dos hilos piden a la vez, va antes el de menor número. La sobrecarga se paga por bloque pedido y no por la última petición vacía.',
@@ -64,8 +65,12 @@
     'Lab 2: motor de la web 03 con salto en EX y predicho no tomado. La pseudoinstrucción la se cuenta como lui + addi. Los registros empiezan a cero. No se ha comparado con Ripes real; sí se ha mirado el código de su unidad de riesgos sin forwarding, que permite leer en ID en el mismo ciclo que WB.',
   ];
   function avisos(el) {
+    const titulo = t => h('h3', { style: 'margin-top:28px' }, t);
     AE.poner(el, h('h2', 'Cosas del material que conviene revisar'), h('p', 'Diferencias que han aparecido al comprobar el material. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
-      h('ul.avisos', AVISOS.map(a => h('li', h('b', a[0]), h('p', { html: AE.md(a[1]) }), h('p.nota', `Seguridad: ${a[2]}. `, a[3] ? h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio') : null)))),
+      titulo('Afecta al examen'),
+      h('ul.avisos', AFECTAN.map(a => h('li', h('b', a[0]), h('p', { html: AE.md(a[1]) }), h('p', h('b', 'En el examen, responde: '), h('span', { html: AE.md(a[3]) })), h('p.nota', `Seguridad: ${a[2]}. `, h('a', { href: '#ejercicios-' + a[4] }, 'Ver ejercicio'))))),
+      titulo('Curiosidades'),
+      h('ul.avisos', CURIOSIDADES.map(a => h('li', h('p', h('b', a[0] + '. '), h('span', { html: AE.md(a[1]) }))))),
       h('h2', { style: 'margin-top:44px' }, 'Suposiciones de los simuladores'), h('ul', SUPUESTOS.map(x => h('li', { style: 'margin:7px 0;max-width:80ch' }, x))));
   }
   AE.montar({ id: '07', titulo: '07 · Laboratorios y práctica', color: '#6fd6d6', secciones: [

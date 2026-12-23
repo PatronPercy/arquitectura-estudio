@@ -8,14 +8,14 @@
   const pct = x => f(x * 100, 1) + ' %';
 
   S.lista = [
+    ['perf', 'perf y energía', 'Potencia, speedup y energía'],
     ['planificacion', 'Planificaciones', 'static, dynamic y guided en una línea de tiempo'],
     ['ambito', 'Ámbito de variables', 'shared, private, lastprivate, reduction…'],
     ['carrera', 'Condición de carrera', 'Intercala los hilos y pierde sumas'],
     ['region', 'single, master y barreras', 'Quién ejecuta y quién espera'],
-    ['csc', 'Matriz dispersa CSC', 'Los tres vectores, el producto y el reparto'],
-    ['perf', 'perf y energía', 'Potencia, speedup y energía'],
     ['slurm', 'Scripts de Slurm', 'Cambia las directivas y mira qué pasa'],
     ['lab2', 'Lab 2 en Ripes', 'Ciclos, CPI e IPC en tres procesadores'],
+    ['csc', 'Matriz dispersa CSC', 'Los tres vectores, el producto y el reparto'],
   ];
 
   /* ── Marco común: casos, formulario, errores, cifras y paso a paso ── */
@@ -23,11 +23,10 @@
     const err = h('div'), res = h('div.cifras'), vista = h('div'), nota = h('p.nota'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), fin = h('div');
     const zona = h('div'), pasos = AE.pasos({ nombre: o.paso || 'Paso', alCambiar: pinta });
     let R = null;
-    /** La persona ha cambiado algo: el caso preparado y su nota ya no valen */
-    const tocado = () => { casos.soltar(); nota.textContent = 'Has cambiado el caso.'; };
+    const tocado = () => casos.soltar();   // la persona ha cambiado algo: el caso y su nota ya no valen
     const P = o.campos ? AE.campos(o.campos.map(d => ({ ...d, pre: o.id + '-' })), () => { tocado(); calcula(); }) : null;
     if (P) P.defs = o.campos;
-    const casos = AE.casos(o.casos, c => { nota.textContent = c.nota || ''; o.pon(c, P); calcula(0); });
+    const casos = AE.casos(o.casos, c => { nota.textContent = c.nota || ''; o.pon(c, P); calcula(0); }, nota);
     function calcula(desde) {
       try {
         if (o.ajusta) o.ajusta(P);
@@ -316,25 +315,29 @@
     let A;
     const DAT = {
       uno: lineas(['mi programa; 2,5; 320,5; 9,4']),
-      k2: lineas(['1 hilo; 6,38; 1186', '2 hilos; 4,34; 815', '4 hilos; 3,32; 634', '8 hilos; 2,92; 573', '16 hilos; 2,55; 508']),
-      dyn: lineas(['1 hilo; 6,44; 1205', '2 hilos; 3,37; 640', '4 hilos; 1,81; 367', '8 hilos; 0,98; 219', '16 hilos; 0,60; 153']),
-      cmp: lineas(['secuencial; 6,23; 1152', 'static, 16 hilos; 2,55; 508', 'por no nulos, 16 hilos; 0,64; 159', 'dynamic,1, 16 hilos; 0,60; 153', 'atomic static, 16 hilos; 11,51; 2222']),
+      k2: lineas(['1 hilo; 6,4; 1200', '2 hilos; 4,3; 800', '4 hilos; 3,3; 630', '8 hilos; 2,9; 570', '16 hilos; 2,5; 500']),
+      dyn: lineas(['1 hilo; 6,4; 1200', '2 hilos; 3,4; 640', '4 hilos; 1,8; 360', '8 hilos; 1,0; 220', '16 hilos; 0,6; 150']),
+      cmp: lineas(['secuencial; 6,2; 1150', 'static, 16 hilos; 2,5; 500', 'por no nulos, 16 hilos; 0,65; 160', 'dynamic,1, 16 hilos; 0,6; 150', 'atomic static, 16 hilos; 11,5; 2200']),
     };
     const M = marco(el, {
       id: 'perf', paso: 'Medida', t: 'perf: tiempo, energía y potencia', intro: 'Una medida por línea: «nombre; segundos; julios» y, si la tienes, «; segundos de user». La primera línea es la referencia.',
-      campos: [{ id: 'reposo', t: 'Potencia del nodo en reposo (W)', tipo: 'num', v: 0, min: 0, max: 2000, paso: 0.1 }],
+      campos: [{ id: 'reposo', t: 'Potencia del nodo en reposo (W)', tipo: 'txt', v: '0' }],
       entrada: alCambiar => { A = area('perf-dat', 'Medidas', 6, alCambiar); A.a.classList.add('ancho'); return A.caja; },
       casos: [{ t: 'Una sola medida', k: 'uno', r: 0, nota: 'Cifras inventadas, para practicar la división.' },
-        { t: 'Práctica: static', k: 'k2', r: 76.6, nota: 'Una medición de la práctica (Memoria · p. 8). La duración se ha deducido dividiendo energía entre potencia.' },
-        { t: 'Práctica: dynamic,1', k: 'dyn', r: 76.6, nota: 'La misma matriz con dynamic,1 (Memoria · p. 8).' },
-        { t: 'Comparar versiones', k: 'cmp', r: 76.6, nota: 'Secuencial frente a cuatro versiones con 16 hilos (Memoria · p. 8).' }],
-      pon: (c, P) => { A.a.value = DAT[c.k]; P.poner({ reposo: c.r }); },
+        { t: 'Reparto estático', k: 'k2', r: 75, nota: 'Valores de ejemplo: un bucle mal repartido apenas mejora con más hilos.' },
+        { t: 'Reparto dinámico', k: 'dyn', r: 75, nota: 'Valores de ejemplo: el mismo bucle bien repartido.' },
+        { t: 'Comparar versiones', k: 'cmp', r: 75, nota: 'Valores de ejemplo: el programa secuencial frente a cuatro versiones con 16 hilos.' }],
+      pon: (c, P) => { A.a.value = DAT[c.k]; P.poner({ reposo: String(c.r) }); },
       calcula: v => {
-        const F = m.perfCalcula(m.perfLee(A.a.value), v.reposo), n = F.length;
+        const rep = m.perfNum(v.reposo);
+        if (!(rep.x >= 0 && rep.x <= 2000)) throw new Error('«Potencia del nodo en reposo» tiene que ser un número desde 0 hasta 2000.');
+        v.reposo = rep.x;
+        const leidas = m.perfLee(A.a.value), F = m.perfCalcula(leidas, v.reposo), n = F.length;
+        const dudas = leidas.avisos.concat(rep.aviso ? [`Reposo: ${rep.aviso}`] : []);
         const hayUser = F.some(x => x.cpus !== null);
         return {
           n,
-          dibuja: t => AE.tabla(['Medida', 'Tiempo (s)', 'Energía (J)', 'Potencia (W)', 'Speedup', 'Veces menos energía', v.reposo ? 'J por encima del reposo' : null, hayUser ? 'CPU ocupadas' : null].filter(x => x !== null), F.map((x, i) => [x.nombre, f(x.t, 2), f(x.E, 1), i < t ? f(x.P, 1) : '?', i < t ? f(x.speedup, 2) : '?', i < t ? f(x.ahorro, 2) : '?', v.reposo ? (i < t ? f(x.extra, 1) : '?') : null, hayUser ? (i < t ? (x.cpus === null ? '—' : f(x.cpus, 2)) : '?') : null].filter(y => y !== null)), { num: [1, 2, 3, 4, 5, 6, 7], activa: t - 1 }),
+          dibuja: t => [dudas.length ? h('div.aviso', h('b', 'Cómo se han leído las cifras. '), h('ul', dudas.map(x => h('li', x)))) : null, AE.tabla(['Medida', 'Tiempo (s)', 'Energía (J)', 'Potencia (W)', 'Speedup', 'Veces menos energía', v.reposo ? 'J por encima del reposo' : null, hayUser ? 'CPU ocupadas' : null].filter(x => x !== null), F.map((x, i) => [x.nombre, f(x.t, 2), f(x.E, 1), i < t ? f(x.P, 1) : '?', i < t ? f(x.speedup, 2) : '?', i < t ? f(x.ahorro, 2) : '?', v.reposo ? (i < t ? f(x.extra, 1) : '?') : null, hayUser ? (i < t ? (x.cpus === null ? '—' : f(x.cpus, 2)) : '?') : null].filter(y => y !== null)), { num: [1, 2, 3, 4, 5, 6, 7], activa: t - 1 })],
           relato: t => { const x = F[t - 1], b = F[0]; return [h('b', x.nombre), h('ul', h('li', `Potencia = ${f(x.E, 1)} J / ${f(x.t, 2)} s = ${f(x.P, 1)} W.`), t > 1 ? h('li', `Speedup = ${f(b.t, 2)} / ${f(x.t, 2)} = ${f(x.speedup, 2)}. Energía: ${f(b.E, 1)} / ${f(x.E, 1)} = ${f(x.ahorro, 2)} veces menos.`) : h('li', 'Es la referencia.'), x.cpus !== null ? h('li', `CPU ocupadas = user / tiempo = ${f(x.user, 2)} / ${f(x.t, 2)} = ${f(x.cpus, 2)}.`) : null)]; },
           cifras: () => { const men = F.reduce((a, b) => b.E < a.E ? b : a), rap = F.reduce((a, b) => b.t < a.t ? b : a); return n === 1 ? [AE.cifra(f(F[0].P, 1) + ' W', 'potencia media', true), F[0].cpus === null ? null : AE.cifra(f(F[0].cpus, 2), 'CPU ocupadas de media')] : [AE.cifra(f(men.E, 1) + ' J', `menos energía: ${men.nombre}`, true), AE.cifra(f(rap.t, 2) + ' s', `más rápida: ${rap.nombre}`)]; },
           final: () => n > 1 ? h('div.dos', h('div', h('h3', 'Energía (J)'), barras(F.map(x => [x.nombre, x.E, f(x.E, 0)]), 0)), h('div', h('h3', 'Potencia media (W)'), barras(F.map(x => [x.nombre, x.P, f(x.P, 0)]), 1))) : null,
@@ -361,13 +364,8 @@
     };
     const DIRS = [['partition', 'Partición'], ['nodes', 'Nodos'], ['ntasks', 'Tareas'], ['cpus-per-task', 'CPU por tarea'], ['time', 'Tiempo límite']];
     const id = k => 'd_' + k.replace(/-/g, '_');
-    /** Cambia, añade o quita una línea #SBATCH del script */
-    const escribe = (clave, valor) => {
-      const ls = A.a.value.split('\n'), re = new RegExp('^\\s*#SBATCH\\s+--' + clave + '(=|\\s)'), i = ls.findIndex(l => re.test(l)), v = valor.trim().replace(/\s+/g, '');
-      if (i >= 0) { if (v) ls[i] = `#SBATCH --${clave}=${v}`; else ls.splice(i, 1); }
-      else if (v) { let j = 0; ls.forEach((l, k) => { if (/^\s*#(!|SBATCH)/.test(l)) j = k + 1; }); ls.splice(j, 0, `#SBATCH --${clave}=${v}`); }
-      A.a.value = ls.join('\n');
-    };
+    /** Cambia solo esa directiva, aunque comparta línea con otras */
+    const escribe = (clave, valor) => { A.a.value = m.slurmPon(A.a.value, clave, valor); };
     const inputs = {}, avisoDir = h('p.nota');
     const editor = alCambiar => h('div.campos', DIRS.map(([k, t]) => { const e = h('input', { id: 'slu-' + id(k), autocomplete: 'off', oninput: () => { escribe(k, e.value); alCambiar(); } }); inputs[k] = e; return h('label', { for: e.id }, t, e); }));
     M = marco(el, {
@@ -389,7 +387,7 @@
           cifras: () => [AE.cifra(J.falla ? 'Mal' : J.avisos.some(a => a.nivel === 'ojo') ? 'Ojo' : 'Bien', 'veredicto', true), v.modo === 'sbatch' ? AE.cifra(J.cpus * J.tareas, 'CPU reservadas') : null, J.hilos ? AE.cifra(J.hilos, 'hilos del programa') : null],
           final: () => [h('h3', 'Qué ocurre'), AE.tabla(['', ''], [
             v.modo === 'sbatch' ? ['Partición', J.part] : null, ['Dónde se ejecuta', J.donde], ['Salida estándar', J.salida], ['Errores', J.errores],
-            v.modo === 'sbatch' ? ['¿Termina a tiempo?', J.lim === null || !Number.isFinite(J.lim) ? `el script no fija un límite válido; el programa tarda ${f(v.dur)} s` : `${v.dur > J.lim ? 'no' : 'sí'}: tarda ${f(v.dur)} s y el límite son ${f(J.lim)} s`] : null].filter(Boolean)),
+            v.modo === 'sbatch' ? ['¿Termina a tiempo?', J.sinLimite ? `sí: el script pide no tener límite; el programa tarda ${f(v.dur)} s` : J.lim === null || !Number.isFinite(J.lim) ? `el script no fija un límite válido; el programa tarda ${f(v.dur)} s` : `${v.dur > J.lim ? 'no' : 'sí'}: tarda ${f(v.dur)} s y el límite son ${f(J.lim)} s`] : null].filter(Boolean)),
             J.avisos.length ? J.avisos.map(a => h(a.nivel === 'mal' ? 'div.error' : a.nivel === 'ojo' ? 'div.aviso' : 'p.nota', a.texto)) : h('p', 'No se ve ningún problema.')],
         };
       },

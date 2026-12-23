@@ -159,25 +159,49 @@
     if (out.length > 16) throw new Error('Como máximo 16 líneas.');
     return out;
   };
-  /** Supuestos: single lo ejecuta el primer hilo que llega (empate: el de menor número); sections se cogen en orden de llegada;
-   *  for es static sin chunk; las secciones críticas comparten un único cerrojo. */
+  /** Simula por orden de llegada: siempre avanza el hilo que antes queda libre (empate: el de menor número).
+   *  single lo ejecuta el primero en llegar; sections se cogen en orden de llegada; for es static sin chunk;
+   *  las secciones críticas comparten un único cerrojo, que se da en orden de llegada. */
   m.ompRegion = function (bloques, p) {
     entero(p, 1, 8, 'Hilos');
-    const t = Array(p).fill(0), seg = [], notas = []; let cerrojo = 0;
+    for (const b of bloques) if (b.tipo === 'todos' && b.d.length > 1 && b.d.length !== p) throw new Error(`Línea ${b.linea}: hay ${p} hilos. Pon una duración o ${p}.`);
+    const FIN = bloques.length, t = Array(p).fill(0), va = Array(p).fill(0), parado = Array(p).fill(false), seg = [];
+    const quien = bloques.map(() => []);      // quién se llevó single o cada sección
+    let cerrojo = 0;
     const trabajo = (h, d, tipo, txt, k) => { if (d > 0) seg.push({ hilo: h, ini: t[h], fin: red(t[h] + d), tipo, txt, k }); t[h] = red(t[h] + d); };
     const hasta = (h, T, k, txt) => { if (T > t[h]) seg.push({ hilo: h, ini: t[h], fin: T, tipo: 'espera', txt, k }); t[h] = T; };
-    const barrera = (k, txt) => { const T = Math.max(...t); for (let h = 0; h < p; h++) hasta(h, T, k, txt); return T; };
-    const orden = () => t.map((x, h) => [x, h]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[1]);
-    bloques.forEach((b, k) => {
-      if (b.tipo === 'todos') { if (b.d.length > 1 && b.d.length !== p) throw new Error(`Línea ${b.linea}: hay ${p} hilos. Pon una duración o ${p}.`); for (let h = 0; h < p; h++) trabajo(h, b.d.length > 1 ? b.d[h] : b.d[0], 'todos', 'código de todos', k); notas.push('Lo ejecutan todos los hilos. Nadie espera al acabar.'); }
-      else if (b.tipo === 'single') { const h = orden()[0]; trabajo(h, b.d[0], 'single', 'single', k); if (!b.nowait) barrera(k, 'barrera implícita de single'); notas.push(`Lo ejecuta solo el hilo ${h}, el primero en llegar. ${b.nowait ? 'Con nowait los demás siguen sin esperar.' : 'Los demás esperan en la barrera implícita.'}`); }
-      else if (b.tipo === 'master') { trabajo(0, b.d[0], 'master', 'master', k); notas.push('Lo ejecuta solo el hilo 0. No hay barrera: los demás siguen.'); }
-      else if (b.tipo === 'critical') { for (const h of orden()) { hasta(h, Math.max(t[h], cerrojo), k, 'esperando la sección crítica'); trabajo(h, b.d[0], 'critical', 'critical', k); cerrojo = t[h]; } notas.push('Todos lo ejecutan, pero de uno en uno.'); }
-      else if (b.tipo === 'barrier') { barrera(k, 'barrera explícita'); notas.push('Nadie pasa hasta que llega el último.'); }
-      else if (b.tipo === 'for') { for (const c of m.ompContiguos(b.d.length, p)) trabajo(c.hilo, red(suma(b.d.slice(c.desde, c.hasta))), 'for', c.hasta > c.desde ? `i = ${c.desde}…${c.hasta - 1}` : 'for', k); if (!b.nowait) barrera(k, 'barrera implícita del for'); notas.push(`Las iteraciones se reparten entre los hilos. ${b.nowait ? 'Con nowait no hay barrera al final.' : 'Al final hay una barrera implícita.'}`); }
-      else { const quien = []; b.d.forEach((d, j) => { const h = orden()[0]; quien.push(`la ${j + 1} el hilo ${h}`); trabajo(h, d, 'sections', `sección ${j + 1}`, k); }); if (!b.nowait) barrera(k, 'barrera implícita de sections'); notas.push(`Cada sección se ejecuta una vez: ${quien.join(', ')}. ${b.nowait ? 'Sin barrera al final.' : 'Al final hay barrera.'}`); }
-    });
-    const total = barrera(bloques.length, 'barrera implícita del final de la región'); notas.push('Fin de la región: barrera implícita y sigue solo el hilo inicial.');
-    return { seg, total, notas, espera: red(seg.filter(s => s.tipo === 'espera').reduce((a, s) => a + s.fin - s.ini, 0)) };
+    /** el hilo h llega a una barrera; cuando están todos, salen a la vez */
+    const barrera = (h, k, txt) => {
+      parado[h] = true;
+      if (!parado.every(Boolean)) return;
+      const T = Math.max(...t);
+      for (let i = 0; i < p; i++) { hasta(i, T, k, txt); parado[i] = false; va[i]++; }
+    };
+    const sigue = (h, b, k, txt) => { if (b.nowait) va[h]++; else barrera(h, k, txt); };
+    for (;;) {
+      let h = -1;
+      for (let i = 0; i < p; i++) if (!parado[i] && va[i] <= FIN && (h < 0 || t[i] < t[h])) h = i;
+      if (h < 0) break;
+      const k = va[h], b = bloques[k];
+      if (k === FIN) { barrera(h, k, 'barrera implícita del final de la región'); continue; }
+      if (b.tipo === 'todos') { trabajo(h, b.d.length > 1 ? b.d[h] : b.d[0], 'todos', 'código de todos', k); va[h]++; }
+      else if (b.tipo === 'single') { if (!quien[k].length) { quien[k].push(h); trabajo(h, b.d[0], 'single', 'single', k); } sigue(h, b, k, 'barrera implícita de single'); }
+      else if (b.tipo === 'master') { if (h === 0) trabajo(0, b.d[0], 'master', 'master', k); va[h]++; }
+      else if (b.tipo === 'critical') { hasta(h, Math.max(t[h], cerrojo), k, 'esperando la sección crítica'); trabajo(h, b.d[0], 'critical', 'critical', k); cerrojo = t[h]; va[h]++; }
+      else if (b.tipo === 'barrier') barrera(h, k, 'barrera explícita');
+      else if (b.tipo === 'for') { const c = m.ompContiguos(b.d.length, p)[h]; trabajo(h, red(suma(b.d.slice(c.desde, c.hasta))), 'for', c.hasta > c.desde ? `i = ${c.desde}…${c.hasta - 1}` : 'for', k); sigue(h, b, k, 'barrera implícita del for'); }
+      else if (quien[k].length < b.d.length) { const j = quien[k].length; quien[k].push(h); trabajo(h, b.d[j], 'sections', `sección ${j + 1}`, k); }
+      else sigue(h, b, k, 'barrera implícita de sections');
+    }
+    const notas = bloques.map((b, k) => b.tipo === 'todos' ? 'Lo ejecutan todos los hilos. Nadie espera al acabar.'
+      : b.tipo === 'single' ? `Lo ejecuta solo el hilo ${quien[k][0]}, el primero en llegar. ${b.nowait ? 'Con nowait los demás siguen sin esperar.' : 'Los demás esperan en la barrera implícita.'}`
+        : b.tipo === 'master' ? 'Lo ejecuta solo el hilo 0. No hay barrera: los demás siguen.'
+          : b.tipo === 'critical' ? 'Todos lo ejecutan, pero de uno en uno.'
+            : b.tipo === 'barrier' ? 'Nadie pasa hasta que llega el último.'
+              : b.tipo === 'for' ? `Las iteraciones se reparten entre los hilos. ${b.nowait ? 'Con nowait no hay barrera al final.' : 'Al final hay una barrera implícita.'}`
+                : `Cada sección se ejecuta una vez: ${quien[k].map((h, j) => `la ${j + 1} el hilo ${h}`).join(', ')}. ${b.nowait ? 'Sin barrera al final.' : 'Al final hay barrera.'}`);
+    notas.push('Fin de la región: barrera implícita y sigue solo el hilo inicial.');
+    seg.sort((a, b) => a.ini - b.ini || a.hilo - b.hilo);
+    return { seg, total: Math.max(...t), notas, espera: red(seg.filter(s => s.tipo === 'espera').reduce((a, s) => a + s.fin - s.ini, 0)) };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
