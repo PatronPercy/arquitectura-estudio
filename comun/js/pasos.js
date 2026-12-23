@@ -2,6 +2,8 @@
 (function (g) {
   'use strict';
   const { AE } = g, h = AE.h;
+  const vivos = new Set(); // si hay varios controles en pantalla, las flechas mueven solo uno
+  const enPantalla = c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   /** const p = AE.pasos({nombre:'Ciclo', alCambiar:t=>…}); p.fijar(max, t) */
   AE.pasos = function ({ nombre = 'Paso', alCambiar, min = 0 }) {
     let max = 1, t = min, reloj = null;
@@ -18,11 +20,14 @@
     function parar() { clearInterval(reloj); reloj = null; play.textContent = 'Reproducir'; }
     const tecla = e => {
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target !== rango) return;
-      if (!caja.isConnected || caja.offsetParent === null || e.altKey || e.ctrlKey || e.metaKey) return;
+      const visible = c => c.isConnected && c.offsetParent !== null;
+      if (!visible(caja) || e.altKey || e.ctrlKey || e.metaKey) return;
+      const xs = [...vivos].filter(visible), mio = xs.find(c => c.contains(e.target)) || xs.find(enPantalla) || xs[0];
+      if (mio !== caja) return;
       if (e.key === 'ArrowRight' && e.target !== rango) { ir(t + 1); e.preventDefault(); }
       if (e.key === 'ArrowLeft' && e.target !== rango) { ir(t - 1); e.preventDefault(); }
     };
-    document.addEventListener('keydown', tecla);
-    return { caja, fijar(m, n = min) { parar(); max = Math.max(min, m); ir(n); }, get t() { return t; }, get max() { return max; }, ir, limpiar() { parar(); document.removeEventListener('keydown', tecla); } };
+    document.addEventListener('keydown', tecla); vivos.add(caja);
+    return { caja, fijar(m, n = min) { parar(); max = Math.max(min, m); ir(n); }, get t() { return t; }, get max() { return max; }, ir, limpiar() { parar(); vivos.delete(caja); document.removeEventListener('keydown', tecla); } };
   };
 })(globalThis);
