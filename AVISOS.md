@@ -28,7 +28,7 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
-| E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del original | El 47,5 % es correcto si la aplicación ocupa un núcleo cada vez y los parados no gastan. La deducción está mal escrita: pone E_rendimiento / E_eficiente = 0,25, que es el cociente al revés. En revisión | Alta en la redacción; el resultado no es un error |
+| E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del original | El 47,5 % es correcto comparando el mismo trabajo y contando solo energía dinámica. La deducción se lee mal: escribe E_rendimiento / E_eficiente = 0,25, que es el cociente al revés, y llama E_rendimiento al consumo de los 8 núcleos para luego dividirlo entre 8 | Alta en la redacción; el resultado no es un error |
 | E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» | Es reducirla **al** 60 % | Alta |
 | E2_1 · ej. 3, apartado 3 | 0,61 · 1,176 = 0,72 | Son las cifras de una rebaja del 15 %, no las de este ejercicio (70 % y 60 %), y el enunciado no tiene apartado 3. Con sus datos sale 0,49 | Alta |
 
