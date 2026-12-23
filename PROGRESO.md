@@ -2,13 +2,13 @@
 
 | Web | Hecha | Pruebas | Revisión independiente | Aprobada |
 |---|---|---|---|---|
-| 03 CPU | sí | motores 34/34, navegador 101/101 | hecha, con todo corregido | sí |
-| 04 Memoria caché | — | — | — | — |
-| 05 Multiprocesadores | — | — | — | — |
-| 02 Rendimiento y energía | — | — | — | — |
-| 07 Laboratorios y práctica | — | — | — | — |
-| 06 Infraestructuras | — | — | — | — |
-| 01 Introducción | — | — | — | — |
+| 03 CPU | sí | motores 34/34, navegador 105/105 | hecha, con todo corregido | sí |
+| 04 Memoria caché | en marcha | — | — | — |
+| 05 Multiprocesadores | en marcha | — | — | — |
+| 02 Rendimiento y energía | en marcha | — | — | — |
+| 07 Laboratorios y práctica | en marcha | — | — | — |
+| 06 Infraestructuras | en marcha | — | — | — |
+| 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
 | 08 Simulacro | — | — | — | — |
 
 ## Registro
@@ -18,3 +18,9 @@
 - La revisión independiente comparó los motores con una implementación propia en más de 100 000 ejecuciones al azar, sin discrepancias en los cronogramas.
 - Encontró 5 errores de contenido y 8 fallos de funcionamiento. Están corregidos; los de los motores y la mayoría de los de pantalla tienen prueba de regresión.
 - Queda como suposición, porque el material no trae ningún ejemplo: en el Marcador, una unidad ocupada bloquea la emisión hasta el WB.
+
+### 01 Introducción
+- 6 unidades, 4 simuladores, 11 ejercicios propios (el tema no tiene boletín ni cuestión de examen) y 15 preguntas.
+- La revisión no encontró resultados erróneos: 30 000 casos de Flynn y 8000 repartos de tareas comparados con otra implementación.
+- Corregidos dos errores de contenido (una suma acumulada sí se puede repartir; la prueba del aviso de la gráfica) y las notas que se quedaban en pantalla al editar.
+- Se recortaron tres ejercicios y un simulador, porque el tema es corto.

@@ -22,7 +22,7 @@ Cada web carga, en este orden: `nucleo`, `app`, `pasos`, `crono` (si lo usa), `t
 | `AE.tabla(cabecera, filas, {num, activa})` | tabla con desplazamiento propio |
 | `AE.cifra(valor, texto, clave)` | cifra grande de resultado, dentro de `div.cifras` |
 | `AE.campos(defs, alCambiar)` | formulario de un simulador. `leer()` lanza un error con mensaje si algo no vale |
-| `AE.casos(casos, alElegir)` | botones de casos preparados |
+| `AE.casos(casos, alElegir, nota)` | botones de casos preparados. Llama a `soltar()` cuando la persona cambie algo: también quita la nota del caso |
 | `AE.pasos({nombre, alCambiar})` | control paso a paso. `fijar(max, t)`; llama a `limpiar()` al salir |
 | `AE.crono(filas, {n, hasta, hoy})` · `AE.cronoHueco` | cronograma para ver o para rellenar |
 | `AE.teoria(el, unidades, sub)` | teoría con Estudio y Repaso |

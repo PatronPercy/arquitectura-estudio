@@ -9,13 +9,15 @@
     const caja = h('span.hueco');
     const inp = h('input', { size: Math.max(4, Math.min(24, sol.length)), 'aria-label': 'Hueco', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
     let fallos = 0, hecho = false, ultimo = null;
-    const llano = s => AE.norma(s).replace(/-/g, '').replace(/(\d)\.(?=\d{3}$)/, '$1').replace(/s$/, '');
+    const llano = s => AE.norma(s).replace(/-/g, '').replace(/(\d)\.(?=\d{3}$)/, '$1');
+    const raices = s => { s = llano(s); return [s, s.replace(/s$/, ''), s.replace(/es$/, '')]; }; // singular y plural
+    const mismo = (a, b) => { const x = raices(a); return raices(b).some(r => x.includes(r)); };
     const acaba = (cl, ok) => { if (hecho) return; hecho = true; caja.className = 'hueco ' + cl; AE.vaciar(caja, sol); alTerminar(ok); };
     const mira = () => {
       const t = AE.norma(inp.value);
       if (!t || hecho || t === ultimo) return;
       ultimo = t;
-      if (ops.some(o => AE.norma(o) === t || llano(o) === llano(t))) return acaba('ok', fallos === 0);
+      if (ops.some(o => AE.norma(o) === t || mismo(o, t))) return acaba('ok', fallos === 0);
       fallos++; caja.classList.add('no');
       inp.title = `Empieza por «${sol[0]}» y tiene ${sol.length} caracteres`;
       if (fallos === 1) inp.placeholder = sol[0] + '…';
@@ -29,9 +31,11 @@
 
   /** Convierte un texto con huecos en nodos */
   AE.frase = function (s, repaso, alTerminar) {
-    return s.split(/(\[\[.+?\]\])/).map(p => {
+    let negrita = false; // un hueco puede ir dentro de **negrita**
+    return s.split(/(\[\[.+?\]\]|\*\*)/).map(p => {
+      if (p === '**') { negrita = !negrita; return null; }
       const m = p.match(/^\[\[(.+?)\]\]$/);
-      if (!m) return h('span', { html: AE.md(p) });
+      if (!m) return p && h(negrita ? 'b' : 'span', { html: AE.md(p) });
       return repaso ? hueco(m[1], alTerminar) : h('mark', m[1].split('|')[0]);
     });
   };

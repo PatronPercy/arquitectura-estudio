@@ -17,12 +17,20 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 | Enero 2025 · P2 c | Factor máximo 4 | Con 16 registros caben 5 copias y 100 es múltiplo de 5. Es 4 si solo valen potencias de 2 | Media |
 | Enero 2026 · C9 | «La tasa de aciertos global sigue siendo 1/8» | Es la tasa de **fallos** | Alta |
 
+## Tema 01
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| L1_1 · 5 (y 3, 9, 12 y 14) | Etiquetas 49.419 y 49.967 en la gráfica | Sus puntos están entre los de 34.967 y 49.875: serían unos 37.000 y 40.000. Lo útil son los porcentajes de cada tramo | Alta |
+| L1_1 · 10 | Pentium 4 de 90 nm con 50 millones de transistores y 22 etapas | Fuentes externas dan unos 125 millones y 31 etapas. Para el examen, usa la diapositiva | Media |
+
 ## Tema 02
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
-| E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del procesador original | 47,5 % es respecto a **un** núcleo. Respecto a los 8 originales es el 5,9 % | Media: el enunciado es confuso |
-| E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» | Es reducirla **al** 60 %. El apartado 3 no tiene solución escrita | Alta |
+| E2_1 · ej. 4 | El diseño nuevo gasta el 47,5 % de la energía del original | El 47,5 % es correcto comparando el mismo trabajo y contando solo energía dinámica. La deducción se lee mal: escribe E_rendimiento / E_eficiente = 0,25, que es el cociente al revés, y llama E_rendimiento al consumo de los 8 núcleos para luego dividirlo entre 8 | Alta en la redacción; el resultado no es un error |
+| E2_1 · ej. 3 | «Reducir la frecuencia un 60 %» | Es reducirla **al** 60 % | Alta |
+| E2_1 · ej. 3, apartado 3 | 0,61 · 1,176 = 0,72 | Son las cifras de una rebaja del 15 %, no las de este ejercicio (70 % y 60 %), y el enunciado no tiene apartado 3. Con sus datos sale 0,49 | Alta |
 
 ## Tema 03
 
