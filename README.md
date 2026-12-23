@@ -13,7 +13,7 @@ El progreso se guarda solo en tu navegador.
 | 04 | [Memoria caché](temas/04-cache/index.html) | hecha |
 | 05 | Multiprocesadores | pendiente |
 | 06 | [Procesadores, almacenamiento e infraestructuras](temas/06-infraestructuras/index.html) | hecha |
-| 07 | Laboratorios y práctica | pendiente |
+| 07 | [Laboratorios y práctica](temas/07-laboratorios/index.html) | hecha |
 | 08 | Simulacro de examen | pendiente |
 
 - [PLAN.md](PLAN.md): qué se hace y cómo.

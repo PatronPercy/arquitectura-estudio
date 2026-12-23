@@ -6,7 +6,7 @@
 | 04 Memoria caché | sí | motores 26/26, navegador 179/179 | hecha, con todo corregido | no hacía falta |
 | 05 Multiprocesadores | en marcha | — | — | — |
 | 02 Rendimiento y energía | sí | motores 31/31, navegador 213/213 | hecha, con todo corregido | no hacía falta |
-| 07 Laboratorios y práctica | en marcha | — | — | — |
+| 07 Laboratorios y práctica | sí | motores 33/33, navegador 194/194 | hecha, con todo corregido | no hacía falta |
 | 06 Infraestructuras | sí | motores 25/25, navegador 148/148 | hecha, con todo corregido | no hacía falta |
 | 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
 | 08 Simulacro | — | — | — | — |
@@ -42,3 +42,9 @@
 - La revisión comparó RAID en 60 000 configuraciones al azar, el array sistólico y el disco, sin discrepancias.
 - La teoría bajó de 261 a 153 huecos: los modelos y cifras comerciales están en tablas de consulta.
 - Quitada la conclusión de que la TPU acaba antes que la GPU: los datos no la sostienen.
+
+### 07 Laboratorios y práctica
+- 12 unidades, 8 simuladores, 22 ejercicios y 15 preguntas. Va primero lo que cae en los exámenes: `perf`, cachegrind, OpenMP y oneTBB.
+- La revisión rehízo los 22 ejercicios y comparó planificaciones, carreras, ámbito de variables y la matriz dispersa con código propio y con GCC, sin discrepancias.
+- Corregidos un enunciado contradictorio, las esperas entre varios `critical` y un aviso injusto.
+- Sin comprobar: Slurm, `perf` y Ripes de verdad, que aquí no están disponibles.

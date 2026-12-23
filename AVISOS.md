@@ -82,6 +82,12 @@ En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en e
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
-| `ejem4Single.c` | «No hay barrera» tras `single` | Sí la hay, salvo con `nowait`, como dice P1_1 · 7 | Alta |
+| Ejemplos de OpenMP · ej. 4 | «No hay barrera» tras `single` | Sí la hay, salvo con `nowait`, como dice P1_1 · 7 | Alta |
+| Ejemplos de OpenMP · ej. 6 (mal) | `b` tampoco es predecible | Las copias privadas no lo son, pero el `printf` de fuera imprime la original, que no cambia (P1_1 · 16) | Alta |
+| Ejemplos de OpenMP · ej. 5 | Dos hilos distintos ejecutan las dos secciones | No está garantizado. Además, las sumas sin proteger son una carrera | Alta |
+| Lab 1 · 3 | stan tiene 128 núcleos físicos | El `lscpu` de enero de 2026 da 56 físicos y 112 lógicos. En el examen, usa el del enunciado | Alta |
+| Enero 2026 · C6 | Incluye `<oneapi/tbb.hpp>` y escribe `v y` | La cabecera es `<oneapi/tbb.h>` y el parámetro, `v`. La lógica es correcta | Alta |
 
-Los avisos de los temas 05 y 07 son de la primera lectura. Se completan al integrar cada web.
+No es un error: enero 2025 C2 y junio 2026 C1 miden la energía sin `-a`. Valen las dos formas; con `-a` es más prudente.
+
+Los avisos del tema 05 son de la primera lectura. Se completan al integrar la web.
