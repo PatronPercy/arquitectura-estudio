@@ -318,7 +318,7 @@
         const p = q.partes[n], clave = `${q.id}.${n}`, cab = h('h4', p.t || 'Casillas', ' ', h('span.pts', `${f(E.red(r.puntos), 2)} de ${f(p.puntos, 2)}`));
         if (p.crono) {
           const x = r.crono;
-          return h('section', cab, h('p.nota', `${x.bien} de ${x.total} celdas bien.${x.fuera ? ` ${x.fuera} escritas donde no iba nada: cada una anula una buena.` : ''}${x.i ? ' Puntuado con la tabla de la solución oficial.' : ''}`),
+          return h('section', cab, h('p.nota', `${x.bien} de ${x.total} celdas bien.${x.fuera ? ` ${x.fuera} ${x.fuera === 1 ? 'escrita' : 'escritas'} donde no iba nada.` : ''}${x.sobra ? ` Has escrito ${x.puestas}, más del doble de las que tiene la solución: no puntúa.` : x.puestas > x.total ? ` Como has escrito ${x.puestas}, se puntúa sobre ${x.puestas}.` : ''}${x.i ? ' Puntuado con la tabla de la solución oficial.' : ''}`),
             h('p.nota', 'Tu cronograma:'), cronoMio(p.crono, resp, clave, x), h('p.nota', 'El correcto:'), solCrono(p.crono));
         }
         if (p.tabla) {
@@ -491,7 +491,8 @@
       h('li', 'Durante el examen no se ven soluciones, avisos ni resultados anteriores.')),
       h('h3.sep', 'Cómo se puntúa'), h('ul.reglas',
         h('li', 'Los puntos de cada apartado se reparten entre sus casillas. No restan los fallos.'),
-        h('li', 'En los cronogramas puntúa cada celda bien puesta. Cada celda escrita donde no iba nada anula una buena: así, rellenarlo todo no sirve.'),
+        h('li', 'En los cronogramas puntúa cada celda bien puesta, sobre las celdas que tiene la solución. Si escribes más, se divide entre las escritas. Con más del doble, no puntúa.'),
+        h('li', 'En una espera vale un guion o la etapa repetida.'),
         h('li', 'Si la solución oficial y la correcta difieren, valen las dos. Se explica en los resultados.'),
         h('li', 'Escribe los números con coma o punto. Las tasas valen como 3/32, 0,094 o 9,4 %.'),
         h('li', 'Lo que en el examen pedía escribir C++ aquí se lee, se elige o se completa, con los mismos puntos.'),

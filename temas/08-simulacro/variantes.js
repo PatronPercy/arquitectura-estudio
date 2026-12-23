@@ -26,7 +26,7 @@
     'ene25-c3': R => busca(() => ({ k: R.de([10, 12, 15, 16, 18, 20, 24, 25, 30]), a: R.de([10, 20, 30, 40]), b: R.de([10, 20, 30, 40, 50]) }),
       p => p.a + p.b <= 80 && limpio(p.k / (1 + p.a / 50 + p.b / 100)) && !(p.k === 20 && p.a === 40 && p.b === 20)),
     'ene25-p1': R => busca(() => ({ fit: R.de([100000, 125000, 200000, 250000, 400000, 500000]), mttr: R.de([12, 24, 36, 48]), ventas: 1e6 * R.de([2, 3, 4, 5, 8, 10, 12, 20]) }),
-      p => !(p.mttr === 24 && p.ventas === 5e6)),
+      p => !(p.mttr === 24 && p.ventas === 5e6) && p.mttr * p.fit / 1e9 > .0055),
     'jun25-p1': R => busca(() => { const n0 = R.de([2, 4, 8]); return { n0, n1: n0 * R.de([2, 4, 8]), pp: R.de([80, 90, 95]), num: 1, den: R.de([2, 3, 4, 5]), vel: R.de([.5, .25, 2]) }; },
       p => (p.n1 / p.n0) * p.vel !== 1 && p.n1 <= 64 && !(p.n0 === 4 && p.n1 === 16 && p.pp === 95 && p.den === 3 && p.vel === .5)),
     'ene26-c7': R => busca(() => ({ ic: 1e9 * R.de([10, 20, 25, 40, 50]), ghz: R.de([2, 4, 5]), cpi: R.de([3, 4, 5, 6, 8]), p1: R.de([10, 15, 20, 25]), c1: R.de([4, 5, 6, 8]), p2: R.de([5, 10]), c2: R.de([16, 20, 24, 30]), nuevo: R.de([4, 5, 8, 10]) }),
@@ -44,8 +44,8 @@
       p => !(p.cores === 28 && p.socks === 2)),
     'jun26-c8': R => busca(() => { const [t1, v1] = R.de([[16, 4], [32, 4], [32, 8], [48, 12], [64, 4], [64, 8]]), [t2, v2] = R.de([[256, 4], [256, 8], [512, 8], [1024, 8], [1024, 16], [2048, 16], [1280, 20]]); return { t1, v1, t2, v2, linea: R.de([32, 64, 128]), bits: R.de([32, 36, 40, 44, 48]) }; },
       p => !(p.t1 === 32 && p.v1 === 8 && p.t2 === 1024 && p.v2 === 16 && p.bits === 40)),
-    'ene26-c8': R => busca(() => ({ N: R.de([1024, 2048, 4096]), campos: R.de([2, 4, 8]), kb: R.de([16, 32, 64]) }),
-      p => !(p.N === 2048 && p.campos === 4 && p.kb === 32) && (p.N * p.campos * 8 > p.kb * 1024 || R() < .3)),
+    'ene26-c8': R => busca(() => { const campos = R.de([2, 4, 8]); return { N: R.de([512, 1024, 2048, 4096, 8192]), campos, kb: R.de([8, 16, 32, 64]), primeros: campos === 2 ? 1 : R.ent(1, 2), leidos: campos === 2 ? 1 : R.ent(1, 3), l2: R.de([64, 128]), kb2: R.de([256, 1024]) }; },
+      p => !(p.N === 2048 && p.campos === 4 && p.kb === 32 && p.primeros === 1 && p.leidos === 3 && p.l2 === 64 && p.kb2 === 1024) && p.primeros + p.leidos <= p.campos && (p.N * p.campos * 8 > p.kb * 1024 || R() < .3) && B.casoAoS(p).r.mg < 1),
     'jun26-c9': R => busca(() => { const l1 = R.de([32, 64]); return { N: R.de([512, 1024, 2048]), fuentes: R.de([2, 3, 4]), elem: R.de([4, 8]), l1, l2: l1 * R.de([1, 2]) }; },
       p => !(p.fuentes === 3 && p.elem === 8 && p.l1 === 64 && p.l2 === 64)),
     'ene26-c10': R => busca(() => ({ rs: R.baraja(Array.from({ length: 14 }, (_, i) => 'x' + (i + 5))).slice(0, 8), alu: R.de(['add', 'sub', 'and', 'or', 'xor']), usaCarga: R() < .75, br: R.de(['beq', 'bne']), sig: R.de(['or', 'and', 'add', 'sub', 'xor']), memL: R.de([1, 2, 3]) }),
@@ -62,8 +62,8 @@
       }),
     'ene25-p2': R => { const [c, o, a] = R.de(B.LATENCIAS); return { c, o, a, op1: R.de(['fadd.d', 'fsub.d']), op2: R.de(['fmul.d', 'fadd.d']), N: R.de([128, 144, 176, 192, 208, 224, 256]) }; },
     'jun26-c11': R => {
-      const p = busca(() => ({ mul: R.de(['mul', 'add', 'sub']), add: R.de(['add', 'sub']), me: R.de([3, 4, 5, 6]), ar: R.de([2, 3, 4, 5]) }), p => {
-        if (p.mul === 'mul' && p.add === 'add' && p.me === 5 && p.ar === 4) return false;
+      // con el índice sin la latencia aritmética (0 o 1) la aceleración deja de ser siempre 2
+      const p = busca(() => ({ mul: R.de(['mul', 'add', 'sub']), add: R.de(['add', 'sub']), me: R.de([2, 3, 4, 5, 6]), ar: R.de([2, 3, 4, 5, 6]), ent: R.de([0, 1]) }), p => {
         const x = B.casoBucle26(p);
         return x.dos.lineas.some(l => l.corregido) && x.llano.total > x.dos.total && x.uno.total * 2 > x.dos.total && m.ex08.optimo(x.x2, x.L) === x.dos.total;
       });
@@ -94,8 +94,15 @@
       const acc = r.pasos.map(x => B.accion(x.dir.acciones));
       return r.pasos.every(x => x.nodos.some(n => n.envia.includes('Read miss') || n.envia.includes('Write miss')) && !x.nodos.some(n => n.envia.includes('Invalidate')))
         && acc.some(a => /^Invalidate/.test(a)) && acc.some(a => /^Fetch/.test(a))
+        && B.todoI(p.ops) < .19
         && JSON.stringify(p.ops) !== JSON.stringify([[1, 'lw'], [3, 'lw'], [2, 'sw'], [4, 'lw']]);
     }),
+  };
+  /** Lo que sacaría, en la tabla de los nodos, quien pusiera «I» en todos los estados */
+  B.todoI = ops => {
+    const q = { id: 'x', ...B.qDir({ ops }) }, resp = {};
+    q.partes[0].tabla.filas.forEach((fila, i) => fila.celdas.forEach((c, j) => { if (j % 2 === 0) resp[`x.0.${i}_${j}`] = 'I'; }));
+    return m.ex08.parte(q.partes[0], resp, 'x.0').puntos;
   };
   const HACE = {
     'ene25-c3': B.qDetenc, 'ene25-p1': B.qVentas, 'jun25-p1': B.qAmdahl, 'ene26-c7': B.qCPI, 'jun26-c4': B.qAhorro, 'ene26-c1': B.qLscpu, 'jun26-c8': B.qTags,
@@ -109,7 +116,7 @@
   /** Categoría, puntos y grupo de cada cuestión, sin construirla (así la mezcla es rápida) */
   let fichas = null;
   B.fichas = () => {
-    if (!fichas) { fichas = {}; for (const id of B.IDS) { const q = B.cuestion(id); fichas[id] = { cat: q.cat, puntos: q.puntos, grupo: q.grupo }; } }
+    if (!fichas) { fichas = {}; for (const id of B.IDS) { const q = B.cuestion(id); fichas[id] = { cat: q.cat, puntos: q.puntos, grupos: B.grupos(q) }; } }
     return fichas;
   };
 
@@ -118,11 +125,11 @@
     const R = azar(version * 7919 + 17), F = B.fichas(), base = R.de(Object.keys(B.MODELOS)), usadas = new Set(), grupos = new Set();
     const plan = B.MODELOS[base].qs.map((molde, i) => {
       const f = F[molde];
-      let cand = B.IDS.filter(id => F[id].cat === f.cat && F[id].puntos === f.puntos && !usadas.has(id) && !(F[id].grupo && grupos.has(F[id].grupo)));
+      let cand = B.IDS.filter(id => F[id].cat === f.cat && F[id].puntos === f.puntos && !usadas.has(id) && !F[id].grupos.some(g => grupos.has(g)));
       if (!cand.length) cand = [molde];
       const id = R.de(cand);
       usadas.add(id);
-      if (F[id].grupo) grupos.add(F[id].grupo);
+      F[id].grupos.forEach(g => grupos.add(g));
       return { id, hueco: molde, variante: !!HACE[id], semilla: (version * 131 + i * 9973 + 1) >>> 0 };
     });
     return { version, base, min: B.MODELOS[base].min, plan };

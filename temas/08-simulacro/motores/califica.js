@@ -7,32 +7,98 @@
   AE.m = AE.m || {};
   const E = AE.m.ex08 = AE.m.ex08 || {};
 
-  /* ── lectura de una casilla ── */
-  // «2501 ciclos», «12 vías» o «28.650 €» valen. «mil» y «millones» no son una unidad.
-  const sinUnidad = v => v.replace(/\s*(?!(?:mil|millón|millones)\b)([a-záéíóúñµ]+\.?|[€$])$/i, '').trim();
-  const numeros = v => {
-    const s = sinUnidad(v.replace(/^[a-z]\w*(\[\d\])?\s*=\s*/i, '')); // «Z=10», «t1 = 1»
-    const miles = /^-?\d{1,3}(\.\d{3})+$/.test(s) ? AE.num(s.replace(/\./g, '')) : NaN;
-    return [AE.num(s), miles].filter(Number.isFinite);
-  };
-  /** Lista de enteros que hay escritos, para «1, 0» o «{P2, P4}» */
-  E.lista = v => (String(v).match(/\d+/g) || []).map(Number).join(',');
+  /* ── lectura de una casilla ──
+     Se admite lo que se escribe con normalidad: «2501 ciclos de reloj», «28.650 € al año», «S ≈ 1,14», «dos».
+     Lo que no se entiende no vale: una palabra desconocida, otra unidad o dos números («4 o 5») son un fallo. */
+  const PALABRAS = {};
+  'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve treinta'.split(' ').forEach((w, i) => { PALABRAS[w] = i; PALABRAS[w.normalize('NFD').replace(/[\u0300-\u036f]/g, '')] = i; });
+  Object.assign(PALABRAS, { un: 1, una: 1, ninguno: 0, ninguna: 0 });
+  const TIEMPO = { ns: 1e-9, us: 1e-6, 'µs': 1e-6, 'μs': 1e-6, microsegundo: 1e-6, microsegundos: 1e-6, ms: 1e-3, milisegundo: 1e-3, milisegundos: 1e-3, s: 1, seg: 1, segundo: 1, segundos: 1, min: 60, minuto: 60, minutos: 60, h: 3600, hora: 3600, horas: 3600, 'día': 86400, dia: 86400, 'días': 86400, dias: 86400 };
+  const MULT = { mil: 1e3, 'millón': 1e6, millon: 1e6, millones: 1e6 };
+  const DINERO = ['€', 'euro', 'euros', 'eur'];
+  /** Palabras que acompañan a un número sin cambiarlo */
+  const RELLENO = new Set(('ciclo ciclos reloj de del en por al año años anual anuales b byte bytes bit bits vía vías via vias núcleo núcleos nucleo nucleos físico físicos fisico fisicos lógico lógicos logico logicos hilo hilos ' +
+    'vuelta vueltas iteración iteraciones iteracion instrucción instrucciones instruccion detención detenciones detencion parada paradas bloque bloques contador contadores copia copias registro registros dobles conjunto conjuntos línea líneas linea lineas ' +
+    'vez veces x × media medio total totales aprox aproximadamente más mas rápido rapido mayor ventas perdidas perdidos ahorrado ahorrados cada bucle código programa').split(' '));
 
-  /** ¿Es «texto» el número r? c.u '%': se escribe un porcentaje. c.tasa: vale 3/32, 0,094 o 9,4 %. */
+  /** Los valores que puede querer decir «texto» en la casilla c. [] si no es un número de esa casilla. */
+  E.numeros = function (c, texto) {
+    let s = String(texto).toLowerCase().replace(/−/g, '-').replace(/\u00a0|\u202f/g, ' ').trim();
+    if (/[<>≤≥]/.test(s)) return [];
+    // «1/8 (0,125)»: la aclaración se admite si dice lo mismo que el número
+    const par = s.match(/^(.*[^\s(])\s*\(\s*(?:=|≈)?\s*([^()]*)\)$/);
+    if (par) {
+      const a = E.numeros(c, par[1]), b = E.numeros(c, par[2]);
+      if (b.length) return a.some(x => b.some(y => AE.igual(x, y, 0.01))) ? a : [];
+    }
+    s = s.split(/[=≈]/).pop().trim(); // «t = 2501», «v[0] = 1», «1/8 = 0,125»: cuenta lo último
+    s = s.replace(/^(?:(?:~|aproximadamente|aprox\.?|unos|unas|son|es|cerca de)\s*)+/, '').replace(/[.;]+$/, '').trim();
+    const pct = /%|por ciento/.test(s);
+    s = s.replace(/%|por ciento/g, ' ').replace(/€/g, ' € ').trim();
+    const dinero = /^€/.test(s);
+    if (dinero) s = s.slice(1).trim();
+    if (!c.u) s = s.replace(/^[x×]\s*(?=\d)/, ''); // «×10»
+    let n, resto;
+    const q = s.match(/^([-+]?\d[\d.,]*(?: \d{3})*(?:\s*\/\s*\d[\d.,]*)?(?:e[-+]?\d+)?)(.*)$/);
+    if (q) {
+      const t = q[1].replace(/\s/g, '').replace(/[.,]+$/, '');
+      n = [AE.num(t)];
+      if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) n.push(AE.num(t.replace(/\./g, ''))); // «2.501»
+      resto = q[2];
+    } else {
+      const p = s.match(/^([a-záéíóúñ]+)(.*)$/);
+      if (!p || !(p[1] in PALABRAS) || c.tasa) return [];
+      n = [PALABRAS[p[1]]]; resto = p[2];
+    }
+    let factor = 1, hayTiempo = null, hayDinero = dinero;
+    for (const w of resto.split(/[\s,;:()/·.]+/).filter(Boolean)) {
+      if (w in MULT) factor *= MULT[w];
+      else if (w in TIEMPO) { if (hayTiempo) return []; hayTiempo = w; }
+      else if (DINERO.includes(w)) hayDinero = true;
+      else if (!RELLENO.has(w)) return [];
+    }
+    if (hayDinero && c.u !== '€') return [];
+    if (hayTiempo) { // «0,4 s» no es 0,4 ms: se convierte a la unidad de la casilla
+      if (!(c.u in TIEMPO)) return [];
+      factor *= TIEMPO[hayTiempo] / TIEMPO[c.u];
+    }
+    let xs = n.map(x => x * factor).filter(Number.isFinite);
+    if (c.u === '%') return pct ? xs : xs.concat(xs.filter(x => Math.abs(x) <= 1).map(x => 100 * x));
+    if (pct) return xs.map(x => x / 100);
+    if (c.tasa) xs = xs.map(x => x > 1 ? x / 100 : x); // una tasa no pasa de 1: «9,4» es un porcentaje
+    return xs;
+  };
+
+  /** «1, 0», «(1,0)», «v0=1, v1=0» o «v[1]=0; v[0]=1» → «1,0». null si no se entiende. */
+  E.par = function (texto) {
+    const s = String(texto).toLowerCase().trim();
+    const con = /v\s*(?:\[\s*(\d)\s*\]|(\d))\s*[=:]\s*(\d+)/g, puestos = [...s.matchAll(con)];
+    if (puestos.length) {
+      if (!/^[\s,;(){}y.]*$/.test(s.replace(con, ''))) return null;
+      const v = {};
+      for (const q of puestos) { const i = +(q[1] ?? q[2]); if (i in v) return null; v[i] = +q[3]; }
+      return Object.keys(v).sort().map(i => v[i]).join(',');
+    }
+    const t = s.replace(/^v\s*[=:]\s*/, '');
+    return /^[\s{([]*\d+(?:(?:\s*(?:[,;./]|y)\s*|\s+)\d+)*[\s})\]]*$/.test(t) ? t.match(/\d+/g).map(Number).join(',') : null;
+  };
+  /** Lista de nodos: «P1, P3», «{P3 y P1}», «nodos 1 y 3» → «1,3». null si lleva algo más. */
+  E.nodos = function (texto) {
+    const ws = String(texto).toLowerCase().split(/[\s,;{}()[\]+]+/).filter(w => w && !/^(y|e|p|nodo|nodos)$/.test(w));
+    if (!ws.length || !ws.every(w => /^(p\d+)+$|^\d+$/.test(w))) return null;
+    return [...new Set(ws.join(' ').match(/\d+/g).map(Number))].sort((a, b) => a - b).join(',');
+  };
+
+  /** ¿Es «texto» el número r? */
   function esNumero(c, v, r) {
-    const pc = /%/.test(v), tol = c.tol != null ? c.tol : Number.isInteger(r) ? 0 : 0.01;
-    const igual = x => AE.igual(x, r, tol);
-    const ns = numeros(v);
-    if (c.u === '%') return ns.some(x => igual(x) || (!pc && Math.abs(x) <= 1 && Math.abs(r) > 1 && igual(100 * x)));
-    if (pc) return ns.some(x => igual(x / 100));
-    if (c.tasa) return ns.some(x => igual(x > 1 ? x / 100 : x));
-    return ns.some(igual);
+    const tol = c.tol != null ? c.tol : Number.isInteger(r) ? 0 : 0.01;
+    return E.numeros(c, v).some(x => AE.igual(x, r, tol));
   }
 
   function coincide(c, v, r) {
     if (c.op) return [].concat(r).map(String).includes(v);
-    if (c.lista === 'conj') return [...new Set(E.lista(v).split(','))].sort().join() === [...new Set(E.lista(r).split(','))].sort().join();
-    if (c.lista) return E.lista(v) === E.lista(r);
+    if (c.lista === 'conj') return E.nodos(v) === E.nodos(r);
+    if (c.lista) return E.par(v) === E.par(r);
     if (typeof r === 'number') return esNumero(c, v, r);
     const n = c.norma || AE.norma;
     return [].concat(r).some(x => n(x) === n(v));
@@ -51,11 +117,15 @@
 
   /* ── cronogramas ── */
   E.normaCelda = s => {
-    s = String(s == null ? '' : s).trim().toUpperCase().replace(/^(IF|ID|EX|M|MEM|WB)\d$/, '$1').replace(/^MEM$/, 'M').replace(/^F$/, 'IF').replace(/^D$/, 'ID').replace(/^E$/, 'EX').replace(/^W$/, 'WB');
-    return s === '—' || s === '–' || s === '−' ? '-' : s === '✕' || s === 'CANCEL' ? 'X' : s;
+    s = String(s == null ? '' : s).trim().toUpperCase();
+    if (/^(?:[-‐-―−_]\s*)+$|^(STALL|ESPERA)$/.test(s)) return '-'; // «--», «—», «stall»
+    s = s.replace(/\.$/, '').replace(/^(IF|ID|EX|M|MEM|WB)\d$/, '$1').replace(/^MEM$/, 'M').replace(/^F$/, 'IF').replace(/^D$/, 'ID').replace(/^E$/, 'EX').replace(/^W$/, 'WB');
+    return s === '✕' || s === 'CANCEL' ? 'X' : s;
   };
   /** cr: {filas:[texto], n, dadas:[índices de filas ya escritas], sol:[{'f,c':'IF'}…] (la correcta y, si la hay,
-   *  la oficial), opc:{'f,c':['X']} (celdas que ni puntúan ni restan)} ; resp: {clave+'/f,c': texto} */
+   *  la oficial), opc:{'f,c':['X']} (celdas que ni puntúan ni restan), esp:{'f,c':'ID'} (etapa que espera en
+   *  cada guion: vale también repetirla)} ; resp: {clave+'/f,c': texto}.
+   *  Puntúa bien / max(celdas de la solución, celdas escritas). Con más del doble escritas, 0. */
   E.crono = function (cr, resp, clave) {
     const escritas = [];
     for (let f = 0; f < cr.filas.length; f++) {
@@ -72,11 +142,12 @@
       const marcas = {};
       for (const [k, v] of escritas) {
         const opc = cr.opc && cr.opc[k];
-        if (sol[k] != null) { const ok = v === sol[k] || (v === 'X' && sol[k] === 'EX') || !!(opc && opc.includes(v)); /* «X» también vale por EX */ ok ? bien++ : mal++; marcas[k] = ok ? 'si' : 'no'; }
+        if (sol[k] != null) { const ok = v === sol[k] || (v === 'X' && sol[k] === 'EX') /* «X» también vale por EX */ || (sol[k] === '-' && !!cr.esp && cr.esp[k] === v) || !!(opc && opc.includes(v)); ok ? bien++ : mal++; marcas[k] = ok ? 'si' : 'no'; }
         else if (opc && opc.includes(v)) marcas[k] = 'opc';
         else { fuera++; marcas[k] = 'no'; }
       }
-      return { i, bien, fuera, mal, total, frac: total ? Math.max(0, bien - fuera) / total : 0, marcas };
+      const puestas = bien + mal + fuera, sobra = puestas > 2 * total; // rellenarlo todo no puntúa
+      return { i, bien, fuera, mal, total, puestas, sobra, frac: total && !sobra ? bien / Math.max(total, puestas) : 0, marcas };
     };
     const todas = cr.sol.map(contra);
     const mejor = todas.reduce((a, b) => b.frac > a.frac ? b : a);

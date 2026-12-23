@@ -1,5 +1,5 @@
 /* Recorre la web 08 en Chromium: exámenes enteros, recarga, reloj, pausa, entrega, resultados y tamaños de pantalla.
-   Uso: node pruebas/navegador-08.js rutas|funciones [carpeta de capturas]   (mejor una parte cada vez) */
+   Uso: node pruebas/navegador-08.js rutas|funciones|revision [carpeta de capturas]   (mejor una parte cada vez) */
 const { chromium } = require('playwright'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const raiz = path.join(__dirname, '..'), parte = process.argv[2], out = process.argv[3];
 const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
@@ -51,7 +51,7 @@ const MODELOS = ['ene25', 'jun25', 'ene26', 'jun26', 'mezcla'];
   };
   const desborde = p => p.evaluate(() => { const W = document.documentElement.clientWidth; return document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('.rueda,pre,.pest')).slice(0, 4).map(e => e.tagName + '.' + e.className) : []; });
 
-  if (parte !== 'funciones') await Promise.all([[1280, 'light', MODELOS], [390, 'dark', MODELOS], [720, 'light', ['ene25', 'jun26']], [390, 'light', ['jun25']], [1280, 'dark', ['ene26']]].map(async ([w, t, modelos]) => {
+  if (parte !== 'funciones' && parte !== 'revision') await Promise.all([[1280, 'light', MODELOS], [390, 'dark', MODELOS], [720, 'light', ['ene25', 'jun26']], [390, 'light', ['jun25']], [1280, 'dark', ['ene26']]].map(async ([w, t, modelos]) => {
     const q = await nueva(w, 850, t), et = `${w}-${t}`;
     await limpia(q);
     await prueba(`inicio ${et}`, async () => { assert.deepEqual(await desborde(q), []); await foto(q, `inicio-${et}`, true); });
@@ -75,7 +75,7 @@ const MODELOS = ['ene25', 'jun25', 'ene26', 'jun26', 'mezcla'];
     await prueba(`repaso ${et}`, async () => { await ve(q, 'inicio'); await q.locator('[data-m=ene25] button:not(.pri)').click(); await q.waitForSelector('.cuestion'); await irA(q, 8); await q.getByRole('button', { name: 'Corregir', exact: true }).click(); await q.getByRole('button', { name: 'Ver la solución' }).click(); assert.deepEqual(await desborde(q), []); await foto(q, `repaso-${et}`, true); });
   }));
 
-  if (parte !== 'rutas') {
+  if (parte !== 'rutas' && parte !== 'revision') {
     const p = await nueva();
     await prueba('inicio: cinco modelos, reparto y duración', async () => {
       await limpia(p); assert.equal(await p.locator('.modelo').count(), 5);
@@ -242,11 +242,49 @@ const MODELOS = ['ene25', 'jun25', 'ene26', 'jun26', 'mezcla'];
       const q = await nueva(0, 0, 0, c); await q.goto(u); assert.match(await q.locator('main').innerText(), /no deja guardar/); await empieza(q, 'ene25'); await irA(q, 2); await q.locator('[id="r-ene25-c3.0.0"]').fill('1'); await irA(q, 0); await irA(q, 2); assert.equal(await q.locator('[id="r-ene25-c3.0.0"]').inputValue(), '1'); await ve(q, 'inicio'); await ve(q, 'examen'); assert.equal(await q.locator('.cuestion').count(), 1); await entrega(q); assert.equal(await nota(q), '0,25');
       await c.close();
     });
+    await prueba('revisión: factor 4 o 5, planificaciones intermedias, ventas redondeadas y porcentaje sin signo', async () => {
+      await limpia(p); await empieza(p, 'ene25'); await irA(p, 7);
+      assert.ok(!/dividir/.test(await p.locator('.cuestion').innerText()));
+      for (const [k, v] of Object.entries({ 'ene25-p2.2.0': '4', 'ene25-p2.2.1': 'tres', 'ene25-p2.3.0': '31 ciclos por vuelta', 'ene25-p2.3.1': '776 ciclos de reloj' })) await p.locator(`[id="r-${k}"]`).fill(v);
+      await irA(p, 6); for (const [k, v] of Object.entries({ 'ene25-p1.0.0': '4166,67 h', 'ene25-p1.0.1': '99,427', 'ene25-p1.0.2': '28500 € al año' })) await p.locator(`[id="r-${k}"]`).fill(v);
+      await entrega(p); assert.equal(await nota(p), '1,75');
+      await p.getByRole('button', { name: 'Problema 2', exact: true }).click(); await p.waitForSelector('[id="res-ene25-p2"] .sol');
+      const t = await p.locator('[id="res-ene25-p2"]').innerText(); assert.match(t, /Hay dos lecturas/); assert.match(t, /el máximo es 5/); assert.match(t, /potencias de 2[^.]*es 4/);
+      await foto(p.locator('[id="res-ene25-p2"]'), 'rev-p2');
+    });
+    await prueba('revisión: la etapa repetida vale como espera, y la forma de puntuar está explicada', async () => {
+      await limpia(p); assert.match(await p.locator('main').innerText(), /se divide entre las escritas. Con más del doble, no puntúa/);
+      await empieza(p, 'ene26'); await irA(p, 9); assert.match(await p.locator('.cuestion').innerText(), /o la etapa repetida/);
+      const r = await p.evaluate(() => { const q = AE.banco08.cuestion('ene26-c10'), o = {}; q.partes.forEach((x, n) => { for (const [k, v] of Object.entries(x.crono.sol[0])) o[`${q.id}.${n}/${k}`] = v === '-' ? x.crono.esp[k] : v; }); return o; });
+      await rellena(p, r); await entrega(p); assert.equal(await nota(p), '1');
+      await p.getByRole('button', { name: 'Cuestión 10', exact: true }).click(); await p.waitForSelector('[id="res-ene26-c10"] .corr'); assert.equal(await p.locator('[id="res-ene26-c10"] .crono.mio td.no').count(), 0);
+    });
+    await prueba('revisión: cronograma con celdas de más, lo que se explica en los resultados', async () => {
+      await limpia(p); await empieza(p, 'ene26'); await irA(p, 9);
+      await p.evaluate(() => document.querySelectorAll('.cuestion .crono input:not([disabled])').forEach(e => { e.value = '--'; e.dispatchEvent(new Event('input')); }));
+      await entrega(p); assert.equal(await nota(p), '0');
+      await p.getByRole('button', { name: 'Cuestión 10', exact: true }).click(); await p.waitForSelector('[id="res-ene26-c10"] .corr'); assert.match(await p.locator('[id="res-ene26-c10"]').innerText(), /más del doble[^.]*no puntúa/);
+    });
     await prueba('abierta como archivo, sin servidor', async () => {
       const q = await nueva(1100, 800), f = 'file://' + raiz + '/temas/08-simulacro/index.html';
       await limpia(q, f); await empieza(q, 'ene25'); const resp = await buenas(q); for (const i of [0, 8]) { await irA(q, i); await rellena(q, resp[i]); }
       await q.reload(); await q.waitForSelector('.cuestion'); await entrega(q); assert.equal(await nota(q), '1,5'); await q.locator('#abrir-todo').click(); await q.waitForTimeout(400); assert.equal(await q.locator('details.res .sol').count(), 11);
       await q.evaluate(() => localStorage.clear());
+    });
+  }
+  if (parte === 'revision') {
+    const q = await nueva(1100, 900), movil = await nueva(390, 844, 'dark');
+    for (const [pag, et] of [[q, 'pc'], [movil, 'movil']]) await prueba('capturas de lo cambiado ' + et, async () => {
+      for (const [modelo, id] of [['ene25', 'ene25-p2'], ['ene25', 'ene25-c4'], ['ene26', 'ene26-c6'], ['ene26', 'ene26-c10'], ['jun25', 'jun25-p3']]) {
+        await limpia(pag); await empieza(pag, modelo); await irA(pag, await pag.evaluate(([m, i]) => AE.banco08.MODELOS[m].qs.indexOf(i), [modelo, id]));
+        assert.deepEqual(await desborde(pag), [], id); await foto(pag, `rev-${id}-${et}`, true);
+      }
+      for (const id of ['ene26-c8', 'jun26-c11', 'jun26-c4', 'jun26-c12']) {
+        const v = await pag.evaluate(i => { for (let n = 1; n < 4000; n++) { const xs = AE.banco08.plan(n).plan, k = xs.findIndex(y => y.id === i); if (k >= 0 && (i !== 'jun26-c4' || AE.banco08.variante(i, xs[k].semilla).params.ic === 1e6)) return { n, k }; } }, id);
+        assert.ok(v, id);
+        await limpia(pag); await empieza(pag, 'mezcla', v.n); await irA(pag, v.k); assert.equal(await pag.evaluate(() => document.querySelector('.cuestion').id), 'q-' + id); assert.deepEqual(await desborde(pag), [], id); await foto(pag, `rev-mezcla-${id}-${et}`, true);
+        await entrega(pag); await pag.locator('#abrir-todo').click(); await pag.waitForTimeout(400); assert.deepEqual(await desborde(pag), [], id + ' resultados'); await foto(pag.locator('details.res').nth(v.k), `rev-mezcla-${id}-sol-${et}`);
+      }
     });
   }
   await b.close(); srv.close();

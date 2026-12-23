@@ -55,12 +55,13 @@
   /* Disponibilidad y ventas perdidas */
   B.qVentas = ({ fit = 240000, mttr = 24, ventas = 5e6 } = {}, orig) => {
     const mttf = T().mttfDeFit(fit), A = T().disponibilidad(mttf, mttr), coste = T().costeCaida(A, ventas);
-    const c3 = orig ? casilla('02', 'ene25p1', 'Ventas perdidas al año', { w: 2 }) : num('Ventas perdidas al año', coste, { u: '€', tol: .0003, w: 2, alt: T().costeCaida(Math.round(A * 1e5) / 1e5, ventas) });
+    // las ventas admiten un 0,5 %: es lo que se mueve el resultado al redondear A. La disponibilidad, como una tasa: «99,427» vale
+    const c3 = orig ? casilla('02', 'ene25p1', 'Ventas perdidas al año', { w: 2, tol: .005 }) : num('Ventas perdidas al año', coste, { u: '€', tol: .005, w: 2 });
     const horas = mttr === 24 ? 'un día' : mttr === 48 ? 'dos días' : `${mttr} horas`;
     return {
       titulo: 'Ventas perdidas por caídas del servidor', cat: 'numerico', puntos: 1,
       enun: [`El servidor de una tienda en línea falla con un FIT de ${f(fit, 0)}. Repararlo cuesta de media ${horas}.`, `Se venden ${f(ventas / 1e6, 2)} millones de euros al año, repartidos por igual en el tiempo. ¿Cuánto se deja de vender al año?`],
-      partes: [parte(1, [orig ? casilla('02', 'ene25p1', 'MTTF') : num('MTTF', mttf, { u: 'horas', tol: .001 }), orig ? casilla('02', 'ene25p1', 'Disponibilidad (0,9… o en %)') : num('Disponibilidad (0,9… o en %)', A, { tol: .00005 }), c3])],
+      partes: [parte(1, [orig ? casilla('02', 'ene25p1', 'MTTF') : num('MTTF', mttf, { u: 'horas', tol: .001 }), orig ? casilla('02', 'ene25p1', 'Disponibilidad (0,9… o en %)', { tasa: true }) : tasa('Disponibilidad (0,9… o en %)', A, { tol: .00005 }), c3])],
       ...(orig ? delaFuente('02', 'ene25p1') : propia('02', [`MTTF = 10⁹ / FIT = 10⁹ / ${f(fit, 0)} = **${f(mttf, 2)} h**.`, `A = MTTF / (MTTF + MTTR) = ${f(mttf, 2)} / ${f(mttf + mttr, 2)} = **${f(A, 6)}**.`, `Ventas perdidas = ${f(ventas, 0)} · (1 − A) = **${f(coste, 0)} €**. No redondees A antes de restar.`], { ej: 'ene25p1' })),
     };
   };
@@ -98,7 +99,7 @@
     const de = (t, v, et) => orig ? casilla('02', 'jun26c4', et, { t }) : num(t, v, { u: 'ms' });
     return {
       titulo: 'Acelerar la aritmética entera', cat: 'calc', puntos: .5,
-      enun: [`Las cargas y almacenamientos son el ${ls} % de las instrucciones; la coma flotante, el ${fp} %; la aritmética entera, el ${ent} %; el resto son saltos.`, `El programa va a ${f(cpi)} CPI de media, a ${f(ghz)} GHz, y ejecuta ${f(ic / 1e6)} millones de instrucciones.`, `¿Cuánto tiempo se ahorra si la aritmética entera va ${k} veces más rápida?`],
+      enun: [`Las cargas y almacenamientos son el ${ls} % de las instrucciones; la coma flotante, el ${fp} %; la aritmética entera, el ${ent} %; el resto son saltos.`, `El programa va a ${f(cpi)} CPI de media, a ${f(ghz)} GHz, y ejecuta ${f(ic / 1e6)} ${ic === 1e6 ? 'millón' : 'millones'} de instrucciones.`, `¿Cuánto tiempo se ahorra si la aritmética entera va ${k} veces más rápida?`],
       partes: [parte(.5, [de('Tiempo original', r.base.t * 1000, 'Tiempo original'), de('Tiempo nuevo', r.nueva.t * 1000, 'Tiempo nuevo'), { ...de('Tiempo ahorrado', r.ahorro * 1000, 'Tiempo ahorrado'), w: 2 }])],
       ...(orig ? delaFuente('02', 'jun26c4') : propia('02', [`t = ${f(ic / 1e6)}·10⁶ · ${f(cpi)} / ${f(ghz)}·10⁹ = **${f(r.base.t * 1000, 4)} ms**.`, `Solo se puede suponer el mismo CPI en todas las clases: la entera es el ${ent} % del tiempo.`, `S = 1 / (${f(1 - ent / 100)} + ${f(ent / 100)}/${k}) = ${f(r.S, 3)}. Tiempo nuevo **${f(r.nueva.t * 1000, 4)} ms**.`, `Ahorro: **${f(r.ahorro * 1000, 4)} ms**.`], { ej: 'jun26c4' })),
     };
@@ -133,21 +134,22 @@
 
   /* Dos recorridos de un array de estructuras */
   const CAMPOS = ['px', 'py', 'pz', 'masa', 'vx', 'vy', 'vz', 'carga'];
-  B.casoAoS = ({ N = 2048, campos = 4, kb = 32 } = {}) => {
-    const nom = campos === 2 ? ['px', 'masa'] : CAMPOS.slice(0, campos), uno = 'masa', otros = nom.filter(x => x !== uno).slice(0, 3);
-    const L1 = { tam: kb * 1024, vias: 8, linea: 64 }, L2 = { tam: 1048576, vias: 16, linea: 64 };
-    return { nom, uno, otros, r: m.recorre(m.patron('nube ' + nom.map(x => x + ':8').join(' '), `R nube.${uno}\n${otros.map(x => 'R nube.' + x).join(', ')}`), { N, L1, L2 }), L1, N };
+  B.casoAoS = ({ N = 2048, campos = 4, kb = 32, leidos = 3, l2 = 64, primeros = 1, kb2 = 1024 } = {}) => {
+    const nom = campos === 2 ? ['px', 'masa'] : CAMPOS.slice(0, campos), uno = ['masa', ...nom.filter(x => x !== 'masa').slice(0, primeros - 1)], otros = nom.filter(x => !uno.includes(x)).slice(0, leidos);
+    const L1 = { tam: kb * 1024, vias: 8, linea: 64 }, L2 = { tam: kb2 * 1024, vias: 16, linea: l2 };
+    const lee = xs => xs.map(x => 'R nube.' + x).join(', ');
+    return { nom, uno, otros, r: m.recorre(m.patron('nube ' + nom.map(x => x + ':8').join(' '), `${lee(uno)}\n${lee(otros)}`), { N, L1, L2 }), L1, N };
   };
   B.qAoS = (p = {}, orig) => {
-    const { N = 2048, campos = 4, kb = 32 } = p;
-    const c = orig ? { nom: CAMPOS.slice(0, 4), uno: 'masa', otros: ['px', 'py', 'pz'], r: m.caso('ene8') } : B.casoAoS(p), r = c.r;
-    const cod = `constexpr int N = ${N};\nstruct Particula {\n  double ${c.nom.join(', ')};\n};\nstd::array<Particula, N> nube;\n\ndouble media() {\n  double total = 0.0;\n  for (int i = 0; i < N; i++)\n    total += nube[i].${c.uno};\n  for (int i = 0; i < N; i++)\n    total += ${c.otros.map(x => 'nube[i].' + x).join('\n           + ')};\n  return total / N;\n}`;
+    const { N = 2048, campos = 4, kb = 32, l2 = 64, kb2 = 1024 } = p;
+    const c = orig ? { nom: CAMPOS.slice(0, 4), uno: ['masa'], otros: ['px', 'py', 'pz'], r: m.caso('ene8') } : B.casoAoS(p), r = c.r;
+    const cod = `constexpr int N = ${N};\nstruct Particula {\n  double ${c.nom.join(', ')};\n};\nstd::array<Particula, N> nube;\n\ndouble media() {\n  double total = 0.0;\n  for (int i = 0; i < N; i++)\n    total += ${c.uno.map(x => 'nube[i].' + x).join(' + ')};\n  for (int i = 0; i < N; i++)\n    total += ${c.otros.map(x => 'nube[i].' + x).join('\n           + ')};\n  return total / N;\n}`;
     const t1 = fr(r.total.f1, r.total.acc), t2 = fr(r.total.f2, r.total.acc2), tg = fr(r.total.f2, r.total.acc);
     return {
       titulo: 'Tasas de fallo al recorrer un array de estructuras', cat: 'cache', puntos: 1,
-      enun: [`L1 de datos: ${kb} KB, 8 vías (${kb * 2} conjuntos). L2: 1 MB, 16 vías (1024 conjuntos). Líneas de 64 B y reemplazo LRU.`, '`total` e `i` están en registros. El array empieza al principio de una línea y las cachés están vacías.', pre(cod), 'Calcula las tasas de fallo. La de L2 es la local (sobre los accesos que llegan a L2).'],
+      enun: [`L1 de datos: ${kb} KB, 8 vías (${kb * 2} conjuntos), líneas de 64 B. L2: ${kb2 >= 1024 ? kb2 / 1024 + ' MB' : kb2 + ' KB'}, 16 vías (${kb2 * 1024 / (16 * l2)} conjuntos), líneas de ${l2} B. Reemplazo LRU.`, '`total` e `i` están en registros. El array empieza al principio de una línea y las cachés están vacías.', pre(cod), 'Calcula las tasas de fallo. La de L2 es la local (sobre los accesos que llegan a L2).'],
       partes: [parte(1, [tasa('Tasa de fallos de L1D', r.m1), tasa('Tasa de fallos de L2 (local)', r.m2), tasa('Tasa de fallos global', r.mg)])],
-      ...(orig ? delaFuente('04', 'ene26c8') : propia('04', [`Cada elemento ocupa ${campos * 8} B y en una línea de 64 B hay ${64 / (campos * 8)}. El array mide ${N * campos * 8 / 1024} KB y la L1, ${kb} KB.`, porBucle(r), N * campos * 8 > kb * 1024 ? 'El array no cabe en L1: el segundo bucle vuelve a fallar en cada línea.' : 'El array cabe en L1: el segundo bucle acierta siempre.', `L1 = ${r.total.f1} / ${r.total.acc} = **${t1}**.`, `L2 = ${r.total.f2} / ${r.total.acc2} = **${t2}**. Global = **${tg}**.`], { ej: 'ene26c8' })),
+      ...(orig ? delaFuente('04', 'ene26c8') : propia('04', [`Cada elemento ocupa ${campos * 8} B y en una línea de 64 B hay ${64 / (campos * 8)}. El array mide ${N * campos * 8 / 1024} KB y la L1, ${kb} KB.`, porBucle(r), N * campos * 8 > kb * 1024 ? 'El array no cabe en L1: el segundo bucle vuelve a fallar en cada línea.' : 'El array cabe en L1: el segundo bucle acierta siempre.', l2 > 64 ? `La línea de L2 (${l2} B) trae dos líneas de L1: en una pasada, uno de cada dos accesos a L2 acierta.` : '', N * campos * 8 > kb2 * 1024 ? 'El array tampoco cabe en L2: el segundo bucle tampoco encuentra allí lo del primero.' : '', `L1 = ${r.total.f1} / ${r.total.acc} = **${t1}**.`, `L2 = ${r.total.f2} / ${r.total.acc2} = **${t2}**. Global = **${tg}**.`], { ej: 'ene26c8' })),
     };
   };
 
@@ -176,15 +178,15 @@
   /* ── cronogramas ── */
   /** De las filas del segmentado a la plantilla que se rellena. Una celda cancelada admite X o vacía. */
   function celdas(filas) {
-    const sol = {}, opc = {};
+    const sol = {}, opc = {}, esp = {};
     filas.forEach((fila, i) => {
       for (const c in fila.celdas) {
         const k = fila.celdas[c], clave = `${i},${c}`;
         if (k.x === 'Cancel') opc[clave] = ['X'];
-        else { sol[clave] = k.x; if (fila.mala && k.x === '-') opc[clave] = ['X']; }
+        else { sol[clave] = k.x; if (k.x === '-') esp[clave] = k.e; if (fila.mala && k.x === '-') opc[clave] = ['X']; }
       }
     });
-    return { sol, opc };
+    return { sol, opc, esp };
   }
 
   /* Salto no tomado y tomado, con adelantamiento */
@@ -196,10 +198,10 @@
     const { memL = 2 } = p, texto = orig ? AE.sims03.prog.E26 : B.prog26(p), prog = m.programa(texto), N = 19;
     const rs = [false, true].map(toma => m.segmentado(prog, { memL, memE: memL, salto: toma ? 'si' : 'no' }));
     const nombres = prog.instr.map((x, i) => `I${i + 1}`);
-    const plantilla = r => ({ filas: r.filas.map((x, i) => `${nombres[i]}  ${x.texto}`), n: N, dadas: [0], sol: [celdas(r.filas).sol], opc: celdas(r.filas).opc, motor: r });
+    const plantilla = r => ({ filas: r.filas.map((x, i) => `${nombres[i]}  ${x.texto}`), n: N, dadas: [0], sol: [celdas(r.filas).sol], opc: celdas(r.filas).opc, esp: celdas(r.filas).esp, motor: r });
     return {
       titulo: 'Cronogramas con salto no tomado y tomado', cat: 'ilp', puntos: 1,
-      enun: [pre(texto.split('\n').map((l, i) => `${(/^final:/.test(l) ? l : '       ' + l).padEnd(30)} # I${i + 1}`).join('\n')), `Pipeline de 5 etapas con adelantamiento. La caché de instrucciones responde en 1 ciclo y la de datos, en ${memL}.`, 'El destino y el sentido del salto se calculan en la etapa de decodificación. Todos los saltos se predicen como no tomados.', 'Escribe la etapa en cada ciclo (IF, ID, EX, M, WB) y un guion (-) en las esperas. Una instrucción anulada acaba en X.'],
+      enun: [pre(texto.split('\n').map((l, i) => `${(/^final:/.test(l) ? l : '       ' + l).padEnd(30)} # I${i + 1}`).join('\n')), `Pipeline de 5 etapas con adelantamiento. La caché de instrucciones responde en 1 ciclo y la de datos, en ${memL}.`, 'El destino y el sentido del salto se calculan en la etapa de decodificación. Todos los saltos se predicen como no tomados.', 'Escribe la etapa en cada ciclo (IF, ID, EX, M, WB). En las esperas, un guion (-) o la etapa repetida. Una instrucción anulada acaba en X.'],
       partes: [{ puntos: .5, t: 'a) El salto no se toma.', crono: plantilla(rs[0]) }, { puntos: .5, t: 'b) El salto se toma.', crono: plantilla(rs[1]) }],
       ...(orig ? delaFuente('03', 'ene26c10') : propia('03', ['No tomado:', () => AE.crono(rs[0].filas, { n: rs[0].n }), 'Tomado:', () => AE.crono(rs[1].filas, { n: rs[1].n }), `\`ld\` ocupa M durante ${memL} ciclo${memL > 1 ? 's' : ''}. El salto se decide en ID, así que necesita su registro antes que una operación normal.`], { ej: 'ene26c10' })),
     };
@@ -214,24 +216,24 @@
     const plantilla = adelanto => {
       const r = m.segmentado(m.programa(texto), { ...base, adelanto });
       const primera = r.filas.slice(0, 9), sig = r.filas[9], bne = primera[8];
-      const c = celdas(primera), sol = c.sol, opc = c.opc;
+      const c = celdas(primera), sol = c.sol, opc = c.opc, esp = c.esp;
       // I9: la instrucción que va detrás de bne se puede captar antes de saber el destino. No puntúa ni resta.
       const ciclos = Object.keys(bne.celdas).map(Number), ini = Math.min(...ciclos) + 1, finID = Math.min(...ciclos.filter(k => bne.celdas[k].x === 'EX')) - 1;
-      for (let k = ini; k <= finID + 1; k++) opc[`9,${k}`] = k === ini ? ['IF', 'X'] : ['-', 'X'];
+      for (let k = ini; k <= finID + 1; k++) opc[`9,${k}`] = k === ini ? ['IF', 'X'] : ['-', 'IF', 'X'];
       // segunda vuelta: el examen solo pide su captación; lo que se siga escribiendo no resta
       const cs = Object.keys(sig.celdas).map(Number).sort((x, y) => x - y), pIF = cs[0];
       sol[`10,${pIF}`] = 'IF';
-      for (const k of cs.slice(1)) for (const d of [0, -1]) (opc[`10,${k + d}`] = opc[`10,${k + d}`] || []).push(sig.celdas[k].x);
+      for (const k of cs.slice(1)) for (const d of [0, -1]) (opc[`10,${k + d}`] = opc[`10,${k + d}`] || []).push(sig.celdas[k].x, sig.celdas[k].e);
       const sols = [sol];
       if (orig && !adelanto) { // la tabla oficial capta la segunda vuelta un ciclo antes
         const of = { ...sol }; delete of[`10,${pIF}`]; of[`10,${pIF - 1}`] = 'IF'; sols.push(of);
       }
-      return { filas: [...lineas.map((l, i) => `I${i}  ${l}`), 'I9  (la que sigue a bne)', `I1  ${lineas[1]} (2.ª vuelta)`], n: N, dadas: [0], libres: [9], sol: sols, opc, motor: { filas: [...primera, { ...sig, texto: sig.texto + ' (2.ª vuelta)' }], n: Math.max(...primera.concat(sig).map(x => Math.max(...Object.keys(x.celdas).map(Number)))) }, fin: Math.max(...ciclos), segunda: pIF };
+      return { filas: [...lineas.map((l, i) => `I${i}  ${l}`), 'I9  (la que sigue a bne)', `I1  ${lineas[1]} (2.ª vuelta)`], n: N, dadas: [0], libres: [9], sol: sols, opc, esp, motor: { filas: [...primera, { ...sig, texto: sig.texto + ' (2.ª vuelta)' }], n: Math.max(...primera.concat(sig).map(x => Math.max(...Object.keys(x.celdas).map(Number)))) }, fin: Math.max(...ciclos), segunda: pIF };
     };
     const A = plantilla(false), Bb = plantilla(true);
     return {
       titulo: 'Cronogramas de un bucle, sin y con adelantamiento', cat: 'crono2', puntos: 2,
-      enun: [pre(texto.split('\n').map((l, i) => `${/^loop:/.test(l) ? 'loop: ' : '      '}${l.replace(/^loop:\s*/, '').padEnd(20)} # I${i}`).join('\n')), `Pipeline de 5 etapas (IF, ID, EX, M, WB). La memoria de datos necesita ${memL} ciclo${memL > 1 ? 's' : ''} y la captación, 1. Los saltos ${exSalto > 1 ? `necesitan ${exSalto} ciclos de EX` : 'necesitan 1 ciclo de EX'}; el resto de operaciones, 1.`, 'El destino y la condición del salto se conocen al final de ID. El salto se predice como tomado.', 'Rellena la primera vuelta del bucle y la captación de la segunda. Guion (-) en las esperas. La fila I9 es la instrucción que va detrás de bne: no puntúa.'],
+      enun: [pre(texto.split('\n').map((l, i) => `${/^loop:/.test(l) ? 'loop: ' : '      '}${l.replace(/^loop:\s*/, '').padEnd(20)} # I${i}`).join('\n')), `Pipeline de 5 etapas (IF, ID, EX, M, WB). La memoria de datos necesita ${memL} ciclo${memL > 1 ? 's' : ''} y la captación, 1. Los saltos ${exSalto > 1 ? `necesitan ${exSalto} ciclos de EX` : 'necesitan 1 ciclo de EX'}; el resto de operaciones, 1.`, 'El destino y la condición del salto se conocen al final de ID. El salto se predice como tomado.', 'Rellena la primera vuelta del bucle y la captación de la segunda. En las esperas, un guion (-) o la etapa repetida. La fila I9 es la instrucción que va detrás de bne: no puntúa.'],
       partes: [{ puntos: 1, t: 'a) Sin envío adelantado.', crono: A }, { puntos: 1, t: 'b) Con envío adelantado.', crono: Bb }],
       ...(orig ? delaFuente('03', 'jun25p3') : propia('03', ['Sin adelantamiento:', () => AE.crono(A.motor.filas, { n: A.motor.n }), 'Con adelantamiento:', () => AE.crono(Bb.motor.filas, { n: Bb.motor.n }), `La segunda vuelta se capta en el ciclo ${A.segunda} sin adelantar y en el ${Bb.segunda} adelantando.`], { ej: 'jun25p3' })),
     };
@@ -260,29 +262,38 @@
     const tot = (r, k) => r.total * (N / k) + 1;
     const filasA = ins.map((l, i) => ({ t: l.texto, celdas: [num(`Ciclo de «${l.texto}»`, l.ciclo)] }));
     filasA.push({ t: 'Ciclos totales del código completo, con todas sus vueltas', celdas: [num('Ciclos totales', tot(x.uno, 1), { w: ins.length })] });
-    const d = x.cinco ? { alt: [x.cinco.total] } : {};
+    const OFICIAL4 = 33, entre = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
     return {
       titulo: 'Desenrollar con 16 registros dobles', cat: 'bucle2', puntos: 2.25,
       enun: [pre(x.texto.split('\n').map(l => /^loop:/.test(l) ? l : '      ' + l).join('\n')), `Hay 32 registros de simple precisión, que en doble forman 16 (f0, f2, …, f30). Todos se pueden usar en este trozo.`, `Entre una instrucción que produce un dato y la que lo usa tienen que quedar estos ciclos: de operación de coma flotante a operación de coma flotante, ${o}; de operación de coma flotante a almacenamiento, ${a}; de carga a operación de coma flotante, ${c}. Con enteros no hay esperas.`],
       partes: [
         { puntos: .5, t: 'a) Ciclos del código original. Escribe en qué ciclo de la vuelta se emite cada instrucción (la primera es el 1) y el total.', tabla: { cab: ['Instrucción', 'Ciclo'], filas: filasA } },
         parte(1, [num('Ciclos por vuelta del bucle desenrollado', x.dos.total), num('Ciclos totales', tot(x.dos, 2))], 'b) Desenrolla 2 iteraciones y planifica para obtener el menor número de ciclos.'),
-        parte(.25, [num('Máximo factor de desenrollado', 4, { w: 2, ...(x.cinco ? { alt: 5 } : {}) }), num('Registros dobles que gasta cada copia', 3)], 'c) Justifica el factor máximo posible. No se añade código para vueltas sobrantes: el factor tiene que dividir al número de vueltas.'),
-        parte(.5, [num('Ciclos por vuelta con ese factor', x.cuatro.total, orig ? { oficial: 33 } : d), num('Ciclos totales con ese factor', tot(x.cuatro, 4), orig ? { oficial: 826, alt: tot(x.cinco, 5) } : (x.cinco ? { alt: tot(x.cinco, 5) } : {}))], 'd) Desenrolla con el factor máximo y planifica.'),
+        // En el examen real caben 5 copias y 100 es múltiplo de 5. La solución oficial se queda en 4 (potencia de 2).
+        parte(.25, [orig ? num('Máximo factor de desenrollado', 5, { w: 2, oficial: 4 }) : num('Máximo factor de desenrollado', 4, { w: 2 }), num('Registros dobles que gasta cada copia', 3)],
+          orig ? 'c) Justifica cuál es el máximo factor de desenrollado posible.' : 'c) Justifica el factor máximo posible. No se añade código para vueltas sobrantes: el factor tiene que dividir al número de vueltas.'),
+        orig
+          // d no pide el mínimo: con 4 copias vale cualquier planificación que no sea peor que la oficial (33)
+          ? parte(.5, [num('Ciclos por vuelta con ese factor', x.cinco.total, { alt: entre(x.cuatro.total, OFICIAL4 - 1) }), num('Ciclos totales con ese factor', tot(x.cinco, 5), { oficial: tot({ total: OFICIAL4 }, 4), alt: entre(x.cuatro.total, OFICIAL4 - 1).map(t => tot({ total: t }, 4)) })], 'd) Desenrolla con el factor máximo y planifica.')
+          : parte(.5, [num('Ciclos por vuelta con ese factor', x.cuatro.total), num('Ciclos totales con ese factor', tot(x.cuatro, 4))], 'd) Desenrolla con el factor máximo y planifica para obtener el menor número de ciclos.'),
       ],
-      ...(orig ? delaFuente('03', 'ene25p2') : propia('03', ['Sin tocar:', lista(x.uno), `${x.uno.total} · ${N} + 1 = **${f(tot(x.uno, 1), 0)}** ciclos (el 1 es \`li\`).`, 'Factor 2 planificado:', lista(x.dos), `${x.dos.total} · ${N / 2} + 1 = **${f(tot(x.dos, 2), 0)}**.`, `Cada copia gasta 3 registros dobles: en 16 caben 5 copias. ${N} no es múltiplo de 5, así que el máximo es **4**.`, 'Factor 4 planificado:', lista(x.cuatro), `${x.cuatro.total} · ${N / 4} + 1 = **${f(tot(x.cuatro, 4), 0)}**.`], { ej: 'ene25p2' })),
+      ...(orig ? { ...delaFuente('03', 'ene25p2'), sol: () => [...B.fuente('03', 'ene25p2').sol,
+        `c) Hay dos lecturas. Sin más condiciones caben 5 copias y ${N} es múltiplo de 5: el máximo es **5**. Si solo valen potencias de 2, como hace la solución oficial, es **4**. Puntúan las dos.`,
+        'Con 5 copias, planificadas:', lista(x.cinco),
+        `d) Con 5 copias: ${x.cinco.total} · ${N / 5} + 1 = **${tot(x.cinco, 5)}**. Con 4 copias: ${x.cuatro.total} · ${N / 4} + 1 = **${tot(x.cuatro, 4)}**.`,
+        `El enunciado no pide el mínimo. Por eso puntúan también las planificaciones de 4 copias de ${x.cuatro.total + 1}, ${x.cuatro.total + 2} y ${OFICIAL4} ciclos por vuelta (la oficial).`] } : propia('03', ['Sin tocar:', lista(x.uno), `${x.uno.total} · ${N} + 1 = **${f(tot(x.uno, 1), 0)}** ciclos (el 1 es \`li\`).`, 'Factor 2 planificado:', lista(x.dos), `${x.dos.total} · ${N / 2} + 1 = **${f(tot(x.dos, 2), 0)}**.`, `Cada copia gasta 3 registros dobles: en 16 caben 5 copias. ${N} no es múltiplo de 5, así que el máximo es **4**.`, 'Factor 4 planificado:', lista(x.cuatro), `${x.cuatro.total} · ${N / 4} + 1 = **${f(tot(x.cuatro, 4), 0)}**.`], { ej: 'ene25p2' })),
     };
   };
 
   /* Desenrollar un bucle con acumulador */
-  B.casoBucle26 = ({ mul = 'mul', add = 'add', me = 5, ar = 4 } = {}) => {
+  B.casoBucle26 = ({ mul = 'mul', add = 'add', me = 5, ar = 4, ent = ar } = {}) => {
     const texto = ['loop: lw t2, 1000(t1)', 'lw t3, 2000(t1)', `${mul} t2, t3, t2`, `${add} t4, t2, t4`, 'sw t4, 3000(t1)', 'addi t1, t1, 4', 'bne t1, s0, loop'].join('\n');
-    const L = { cargaOp: me, cargaAlm: me, opOp: ar, opAlm: ar, ent: ar }, b = m.bucle(texto);
+    const L = { cargaOp: me, cargaAlm: me, opOp: ar, opAlm: ar, ent }, b = m.bucle(texto);
     const x1 = m.desenrolla(b, 1), x2 = m.desenrolla(b, 2);
-    return { texto, L, x2, uno: m.costeOrden(x1, x1.map(y => y.id), L), dos: planifica(`26/${me}/${ar}`, x2, L), llano: m.costeOrden(x2, x2.map(y => y.id), L) };
+    return { texto, L, x2, uno: m.costeOrden(x1, x1.map(y => y.id), L), dos: planifica(`26/${me}/${ar}/${ent}`, x2, L), llano: m.costeOrden(x2, x2.map(y => y.id), L) };
   };
   B.qUnroll = (p = {}, orig) => {
-    const { mul = 'mul', add = 'add', me = 5, ar = 4, orden = [2, 0, 1, 3] } = p;
+    const { mul = 'mul', add = 'add', me = 5, ar = 4, ent = ar, orden = [2, 0, 1, 3] } = p;
     const x = B.casoBucle26(orig ? {} : p), S = x.uno.total / (x.dos.total / 2);
     const bloque = ls => 'loop: ' + ls.join('\n      ');
     const buena = x.dos.lineas.filter(l => l.id != null).map(l => l.texto);
@@ -295,7 +306,7 @@
     const letraDe = i => LETRAS[orden.indexOf(i)];
     return {
       titulo: 'Desenrollar un bucle con acumulador', cat: 'ilp', puntos: 1,
-      enun: [pre(x.texto.split('\n').map(l => /^loop:/.test(l) ? l : '      ' + l).join('\n')), `Entre una instrucción de acceso a memoria que produce un dato y la que lo usa tienen que quedar ${me} ciclos. Entre una aritmética que produce un dato y la que lo usa, ${ar} (también para el índice). El número de iteraciones es par.`, 'Se desenrolla con factor 2 y se planifica para el máximo rendimiento, **sin cambiar el resultado**. Elige la versión y calcula.',
+      enun: [pre(x.texto.split('\n').map(l => /^loop:/.test(l) ? l : '      ' + l).join('\n')), `Entre una instrucción de acceso a memoria que produce un dato y la que lo usa tienen que quedar ${me} ciclos. Entre una aritmética que produce un dato y la que lo usa, ${ar}${ent === ar ? ' (también para el índice). ' : ent ? `. Entre \`addi\` y la instrucción que usa el índice, ${ent}. ` : '. El índice es aparte: tras \`addi\` no hay que esperar. '}El número de iteraciones es par.`, 'Se desenrolla con factor 2 y se planifica para el máximo rendimiento, **sin cambiar el resultado**. Elige la versión y calcula.',
         () => h('div.dos', orden.map((v, i) => h('div', h('b', 'Versión ' + LETRAS[i]), h('pre', bloque(VERS[v])))))],
       partes: [parte(1, [fijo('Versión correcta y más rápida', LETRAS, letraDe(0), { w: 2, ...(orig ? { oficial: letraDe(1) } : {}) }), num('Ciclos por iteración del bucle original', x.uno.total), num('Ciclos por vuelta del desenrollado (2 iteraciones)', x.dos.total, orig ? { oficial: 21 } : {}), num('Factor de aceleración', S, orig ? { oficial: 24 / 10.5 } : {})])],
       ...(orig ? delaFuente('03', 'jun26c11') : propia('03', [`Original: **${x.uno.total}** ciclos por iteración.`, `La versión ${letraDe(0)} conserva el acumulador t4 y ajusta los desplazamientos:`, lista(x.dos), `${x.dos.total} / 2 = ${f(x.dos.total / 2, 2)}. S = ${x.uno.total} / ${f(x.dos.total / 2, 2)} = **${f(S, 3)}**.`, `${letraDe(1)} usa dos acumuladores y guarda en memoria otros valores. ${letraDe(2)} no corrige los desplazamientos tras mover addi. ${letraDe(3)} no está planificada.`], { ej: 'jun26c11' })),
@@ -369,10 +380,14 @@
   B.textoDir = ops => ops.map(([p, o]) => `P${p}: ${o} ${o === 'sw' ? 't2' : p === 3 ? 't2' : 't1'}, a`).join('\n');
   B.qDir = ({ ops = [[1, 'lw'], [3, 'lw'], [2, 'sw'], [4, 'lw']] } = {}, orig) => {
     const texto = B.textoDir(ops), r = mp().directorio({ texto });
-    const filasN = r.pasos.map(p => ({ t: p.o.texto, celdas: p.nodos.flatMap((n, q) => {
+    // Participa quien ejecuta la instrucción, quien envía algo o quien cambia de estado. El resto casi siempre
+    // es «I»: pesa poco, para que rellenarlo todo con «I» no dé nota.
+    const antes = i => i ? r.pasos[i - 1].nodos.map(n => n.estado) : Array(4).fill('I');
+    const filasN = r.pasos.map((p, i) => ({ t: p.o.texto, celdas: p.nodos.flatMap((n, q) => {
       const tr = n.envia.length ? n.envia[0] : 'ninguno';
-      const c = fijo(`Tráfico P${q + 1}, ${p.o.texto}`, TRAFICO, tr);
-      return [fijo(`Estado P${q + 1}, ${p.o.texto}`, ['I', 'S', 'M'], n.estado), n.envia.length ? c : nb(c)];
+      const c = fijo(`Tráfico P${q + 1}, ${p.o.texto}`, TRAFICO, tr, { w: 1.5 });
+      const participa = q === p.o.p || n.envia.length > 0 || n.estado !== antes(i)[q];
+      return [fijo(`Estado P${q + 1}, ${p.o.texto}`, ['I', 'S', 'M'], n.estado, { w: participa ? 1 : .1 }), n.envia.length ? c : nb(c)];
     }) }));
     const filasD = r.pasos.map((p, i) => ({ t: p.o.texto, celdas: [
       fijo(`Estado del directorio, ${p.o.texto}`, ['U', 'S', 'E'], p.dir.estado),
@@ -404,14 +419,14 @@
       enun: ['¿Qué métricas afectan a la disponibilidad de un componente que se puede reparar? ¿Cómo se calcula?'],
       partes: [parte(.5, [...conjunto('m', 'Métrica', 2, ['MTTF', 'MTTR'], ['TDP', 'IPC', 'CPI', 'Yield']), sel('Disponibilidad =', 'MTTF / (MTTF + MTTR)', ['MTTR / (MTTF + MTTR)', 'MTTF / (MTTF − MTTR)', '(MTTF − MTTR) / MTTF'], { w: 2 })])],
       ...propia('02', ['Cuentan el **MTTF** (tiempo medio hasta el fallo) y el **MTTR** (tiempo medio de reparación).', '**A = MTTF / (MTTF + MTTR)**: la parte del tiempo en que el componente funciona.', 'La solución oficial llama a MTTF «tiempo medio entre fallos». En rigor es hasta el fallo; la fórmula es la misma.'], { ej: 'ene25c1' }) }),
-    'ene25-c2': () => ({ titulo: 'Energía y potencia con perf', cat: 'herr', puntos: .5,
+    'ene25-c2': () => ({ titulo: 'Energía y potencia con perf', cat: 'herr', grupo: 'perf', puntos: .5,
       enun: ['Con `perf`: ¿cómo se obtiene la energía que consume el programa `./prog` y en qué unidad sale? ¿Cómo se calcula la potencia media y en qué unidad?'],
       partes: [parte(.5, ['Mandato', 'Unidad de la energía', 'Potencia media', 'Unidad de la potencia'].map(t => casilla('07', 'ene25c2', t)))],
       ...propia('07', ['`perf stat -a -e power/energy-pkg/ ./prog` informa de los **julios** y del tiempo.', 'perf no calcula la potencia: P = energía / tiempo, en **vatios**.', 'La solución oficial escribe el mandato sin `-a`. Valen las dos formas.'], { ej: 'ene25c2' }) }),
     'ene25-c3': () => ({ ...B.qDetenc(), ...delaFuente('03', 'ene25c3') }),
     'ene25-c4': () => ({ titulo: 'master frente a single', cat: 'paral', puntos: .5,
       enun: ['En OpenMP, ¿qué diferencia hay entre marcar un bloque con `#pragma omp master` y con `#pragma omp single`?'],
-      partes: [parte(.5, ['Quién ejecuta el bloque master', 'Quién ejecuta el bloque single', 'Barrera al final de master', 'Barrera al final de single'].map((t, i) => casilla('07', 'ene25c4', t, { w: i < 2 ? 2 : 1 })))],
+      partes: [parte(.5, ['Quién ejecuta el bloque master', 'Quién ejecuta el bloque single', 'Barrera al final de master', 'Barrera al final de single'].map((t, i) => casilla('07', 'ene25c4', t, { w: i < 2 ? 2 : .5 })))],
       ...delaFuente('07', 'ene25c4') }),
     'ene25-c5': () => ({ titulo: 'Los dos conceptos de Roofline', cat: 'rend-teoria', puntos: .5,
       enun: ['En el modelo Roofline, explica qué es la intensidad aritmética y qué es el rendimiento máximo de coma flotante. Di sus unidades.'],
@@ -468,14 +483,14 @@
       partes: [parte(1, [sel('Declaración de los puntos dentro de Foto', 'std::vector<uint8_t> r, g, b;', ['std::vector<Color> r, g, b;', 'std::array<Color, 3> p;', 'std::vector<Color *> p;'], { w: 2 }), sel('El rojo del punto i de la foto a', 'a.r[i]', ['a.p[i].r', 'a[i].r', 'a.r.p[i]']), num('Bytes entre el rojo del punto i y el del i + 1, en SoA', 1)])],
       ...propia('04', ['Un vector por canal: `std::vector<uint8_t> r, g, b;`.', 'Se indexa el vector, no la estructura: `a.r[i]`.', 'En SoA los rojos van seguidos (1 B entre uno y el siguiente). En AoS había 3 B, porque en medio iban g y b.'], { ej: 'jun25p2' }) }),
     'jun25-p3': () => B.qCronoJ25({}, true),
-    'jun25-p4': () => ({ titulo: 'Relaciones y órdenes de memoria mínimos', cat: 'atomicos2', puntos: 2,
+    'jun25-p4': () => ({ titulo: 'Relaciones y órdenes de memoria mínimos', cat: 'atomicos2', grupo: 'publicar', puntos: 2,
       enun: ['Lee este programa:', pre(P4)],
       partes: [
         parte(.5, ['dato.store respecto a listo.store', 'listo.store(true) respecto al load que lee true', 'dato.store respecto a dato.load del hilo 2'].map(t => casilla('05', 'e55e1', t)), 'a) Relaciones sincroniza-con y ocurre-antes-que de la ejecución.'),
         parte(1.5, ['dato.store', 'listo.store', 'listo.load', 'dato.load', 'El incremento de veces'].map(t => casilla('05', 'jun25p4b', t, { orden: true })), 'b) Elige órdenes tan relajados como sea posible sin cambiar el resultado.'),
       ],
       web: '05', ej: 'jun25p4b', sol: () => [...B.fuente('05', 'e55e1').sol, ...B.fuente('05', 'jun25p4b').sol], aviso: () => B.fuente('05', 'jun25p4b').aviso }),
-    'jun25-p5': () => ({ titulo: 'Cerrojo con captación y suma', cat: 'cerrojos', puntos: 1,
+    'jun25-p5': () => ({ titulo: 'Cerrojo con captación y suma', cat: 'cerrojos', grupo: 'captar-y-operar', puntos: 1,
       enun: ['Hay que implementar `lock()` y `unlock()` con una operación de captar y sumar.', pre('class mi_cerrojo {\n  std::atomic<int> k{0};\npublic:\n  void lock();\n  void unlock();\n};'), 'Elige el cuerpo de cada función.'],
       partes: [parte(1, [sel('lock()', 'while (k.fetch_add(1) != 0) {}', ['while (k.fetch_add(1) == 1) {}', 'while (k.fetch_add(0) != 0) {}', 'while (k.fetch_add(1) == 0) {}'], { oficial: 'while (k.fetch_add(1) == 1) {}', notas: { 'while (k.fetch_add(1) == 1) {}': 'Puntúa porque es la solución publicada, pero deja entrar a dos hilos. No la escribas así.' } }), sel('unlock()', 'k.store(0);', ['k.store(1);', 'k.fetch_add(1);', 'k.fetch_add(-1);'])])],
       ...propia('05', ['`fetch_add(1)` devuelve el valor de antes. Solo quien recibe **0** ha encontrado el cerrojo libre: se repite mientras sea distinto de 0.', 'Al soltar se vuelve a 0 con `store(0)`. Restar 1 no sirve: los intentos fallidos han dejado el contador más alto.'], { ej: 'jun25p5', aviso: 'La solución oficial repite mientras `fetch_add(1) == 1`. El segundo hilo recibe 1 y repite, pero en su siguiente intento recibe 2, sale del bucle y entra con el primero dentro. Aquí puntúa por ser la publicada.' }) }),
@@ -490,7 +505,7 @@
       enun: ['En un cerrojo basado en etiquetas con contadores, ¿cuántos contadores hacen falta? ¿Qué hacen `lock()` y `unlock()`?'],
       partes: [parte(.5, [casilla('05', 'ene26c3', 'Contadores necesarios'), sel('lock()', 'toma su etiqueta del contador de adquisición, lo incrementa y espera a que el de liberación la iguale', ['toma su etiqueta del contador de liberación, lo incrementa y espera a que el de adquisición la iguale', 'incrementa el contador de liberación y espera en un bucle hasta que el de adquisición vuelva a cero']), sel('unlock()', 'incrementa el contador de liberación', ['incrementa el contador de adquisición', 'decrementa el contador de adquisición', 'pone a cero los dos contadores'])])],
       ...delaFuente('05', 'ene26c3') }),
-    'ene26-c4': () => ({ titulo: 'Simular cachés con cachegrind', cat: 'herr', puntos: .5,
+    'ene26-c4': () => ({ titulo: 'Simular cachés con cachegrind', cat: 'herr', grupo: 'valgrind', puntos: .5,
       enun: ['Una máquina tiene 3 niveles de caché y se analiza un programa con `valgrind --tool=cachegrind`.', '1. ¿Qué niveles se pueden simular?\n2. ¿En cuáles se separan instrucciones y datos?\n3. ¿Qué parámetros tiene cada caché y en qué unidades?\n4. La salida ya está en `cachegrind.out.txt`. ¿Qué mandato anota los archivos?'],
       partes: [parte(.5, ['Niveles que simula', 'Niveles con instrucciones y datos separados', 'Parámetros de cada caché', 'Anotar los fuentes'].map(t => casilla('07', 'ene26c4', t)))],
       ...delaFuente('07', 'ene26c4') }),
@@ -498,10 +513,10 @@
       enun: ['En la implementación hardware del ordenamiento débil, ¿qué condiciones deben cumplir las operaciones de sincronización para actuar como barrera? ¿Cómo se implementa?'],
       partes: [parte(.5, [sel('Antes de ejecutar la sincronización, las operaciones de datos anteriores…', 'tienen que haberse completado', ['pueden seguir todavía en curso', 'se anulan y se vuelven a emitir']), sel('Las operaciones de datos posteriores…', 'esperan a que acabe la sincronización', ['pueden empezar antes que la sincronización', 'se ejecutan a la vez que la sincronización']), sel('Las sincronizaciones entre sí…', 'se hacen en orden de programa', ['pueden hacerse en cualquier orden', 'se juntan en una sola operación']), sel('En hardware, para saber que no queda nada pendiente', 'un contador: sube al emitir y baja al completar', ['un bit de sucio en cada línea de la caché de datos', 'un vaciado de la caché antes de cada nueva lectura'])])],
       ...propia('05', ['Las operaciones de datos anteriores terminan antes de la sincronización.', 'Las posteriores esperan a que la sincronización termine.', 'Las sincronizaciones van en orden de programa.', 'El procesador lleva un contador de operaciones pendientes: sube al emitir y baja al completar.'], { ej: 'jun25c4' }) }),
-    'ene26-c6': () => ({ titulo: 'Distancia euclídea con oneTBB', cat: 'codigo', puntos: 1,
-      enun: ['Una función en C++23 usa oneTBB, recibe dos `std::vector<double>` y devuelve su distancia euclídea: la raíz de la suma de los cuadrados de las diferencias. Ante un error lanza una excepción. Complétala.', pre('#include <oneapi/tbb.h>\n#include <cmath>\n#include <vector>\n\ndouble distancia(std::vector<double> const & v,\n                 std::vector<double> const & w) {\n  if (/* E */) throw std::invalid_argument("no se puede");\n  double s = tbb::parallel_reduce(\n    tbb::blocked_range<std::size_t>(0, v.size()),\n    /* A */,\n    [&](auto const & r, double acc) {\n      for (auto i = r.begin(); i != r.end(); ++i) {\n        double d = v[i] - w[i];\n        /* B */\n      }\n      return acc;\n    },\n    /* C */);\n  return /* D */;\n}')],
-      partes: [parte(1, [sel('Hueco E', 'v.size() != w.size()', ['v.size() == w.size()', 'v.empty() || w.empty()', 'v.size() < w.size()']), sel('Hueco A', '0.0', ['1.0', 'v[0]', 'v.size()']), sel('Hueco B', 'acc += d * d;', ['acc = d * d;', 's += d * d;', 'acc += d + d;']), sel('Hueco C', 'std::plus<double>{}', ['std::multiplies<double>{}', 'std::minus<double>{}', 'std::max<double>']), sel('Hueco D', 'std::sqrt(s)', ['s', 'std::sqrt(s / v.size())', 's / v.size()'])])],
-      ...propia('07', ['E: la excepción salta si los tamaños **no coinciden**, antes de la región paralela.', 'A: **0.0**, la identidad de la suma, que además fija el tipo `double`.', 'B: **acc += d * d**. Con `=` se pierde lo acumulado y con `s +=` habría carrera.', 'C: **std::plus** une los parciales. D: **std::sqrt(s)**.'], { ej: 'ene26c6', aviso: 'La solución oficial incluye `<oneapi/tbb.hpp>`, que no existe (es `<oneapi/tbb.h>`), y escribe `v y` como nombre de un parámetro. Son erratas; la lógica es correcta.' }) }),
+    'ene26-c6': () => ({ titulo: 'Distancia euclídea con oneTBB', cat: 'codigo', grupo: 'tbb-reduce', puntos: 1,
+      enun: ['Una función en C++23 usa oneTBB, recibe dos `std::vector<double>` y devuelve su distancia euclídea: la raíz de la suma de los cuadrados de las diferencias. Ante un error lanza una excepción. Complétala.', pre('#include <oneapi/tbb.h>\n#include <cmath>\n#include <vector>\n\ndouble distancia(std::vector<double> const & v,\n                 std::vector<double> const & w) {\n  if (/* A */) throw std::invalid_argument("no se puede");\n  double s = tbb::parallel_reduce(\n    tbb::blocked_range<std::size_t>(0, v.size()),\n    /* B */,\n    [&](auto const & r, double acc) {\n      for (auto i = r.begin(); i != r.end(); ++i) {\n        double d = v[i] - w[i];\n        /* C */\n      }\n      return acc;\n    },\n    /* D */);\n  return /* E */;\n}')],
+      partes: [parte(1, [sel('Hueco A', 'v.size() != w.size()', ['v.size() == w.size()', 'v.empty() || w.empty()', 'v.size() < w.size()']), sel('Hueco B', '0.0', ['1.0', 'v[0]', 'v.size()']), sel('Hueco C', 'acc += d * d;', ['acc = d * d;', 's += d * d;', 'acc += d + d;']), sel('Hueco D', 'std::plus<double>{}', ['std::multiplies<double>{}', 'std::minus<double>{}', 'std::max<double>']), sel('Hueco E', 'std::sqrt(s)', ['s', 'std::sqrt(s / v.size())', 's / v.size()'])])],
+      ...propia('07', ['A: la excepción salta si los tamaños **no coinciden**, antes de la región paralela.', 'B: **0.0**, la identidad de la suma, que además fija el tipo `double`.', 'C: **acc += d * d**. Con `=` se pierde lo acumulado y con `s +=` habría carrera.', 'D: **std::plus** une los parciales. E: **std::sqrt(s)**.'], { ej: 'ene26c6', aviso: 'La solución oficial incluye `<oneapi/tbb.hpp>`, que no existe (es `<oneapi/tbb.h>`), y escribe `v y` como nombre de un parámetro. Son erratas; la lógica es correcta.' }) }),
     'ene26-c7': () => B.qCPI({}, true),
     'ene26-c8': () => B.qAoS({}, true),
     'ene26-c9': () => ({ titulo: 'Transformar para reducir los fallos de L1', cat: 'cache-teoria', puntos: .5,
@@ -517,8 +532,9 @@
         parte(.25, [casilla('05', 'ene26c12', 'Si clear fuera relaxed', { t: 'Con relaxed en clear()…' })], '2. ¿Por qué relaxed no basta en clear()?'),
         parte(.25, [casilla('05', 'ene26c12', 'Con todo en seq_cst', { t: 'La solución…' }), sel('Porque…', 'seq_cst da todo lo de acquire y release, y además un orden total', ['seq_cst hace que los hilos entren en orden de llegada', 'seq_cst hace innecesaria la llamada que despierta a los hilos', 'seq_cst convierte las variables normales en atómicas'])], '3. ¿Sigue siendo válida con todo en seq_cst?'),
       ],
-      ...delaFuente('05', 'ene26c12'), aviso: () => '' }),
-    'ene26-c13': () => ({ titulo: 'Publicar con release y seguir escribiendo', cat: 'atomicos', puntos: 1,
+      ...delaFuente('05', 'ene26c12'), aviso: () => '',
+      sol: () => [...B.fuente('05', 'ene26c12').sol, '3. Con todo en **seq_cst** sigue siendo válida. seq_cst incluye lo que dan acquire y release, así que se mantienen las mismas relaciones sincroniza-con y ocurre-antes. Además impone un orden total. Solo puede ser algo más lenta.'] }),
+    'ene26-c13': () => ({ titulo: 'Publicar con release y seguir escribiendo', cat: 'atomicos', grupo: 'publicar', puntos: 1,
       enun: ['Dos funciones se ejecutan en hilos distintos:', pre('// rel = memory_order_release, acq = memory_order_acquire\nint dato{0}, extra{0};\nstd::atomic<int> listo{0};\n\nf:  dato = 42;\n    listo.store(1, rel);\n    extra = 21;\ng:  while (listo.load(acq) < 1) {}\n    std::cout << extra << dato;')],
       partes: [
         parte(.5, [sel('¿Qué imprime?', 'no se puede asegurar nada', ['extra = 21 y dato = 42', 'extra = 0 y dato = 42', 'extra = 0 y dato = 0']), sel('Porque…', 'hay una carrera de datos sobre extra', ['hay una carrera de datos sobre dato', 'hay una carrera de datos sobre listo', 'el bucle while puede no terminar nunca'])], '1. Resultado del programa.'),
@@ -527,11 +543,11 @@
       ...propia('05', [() => grafoOA('ene26'), 'dato se escribe antes del release: ocurre antes que su lectura. extra se escribe después: nada la ordena con su lectura.', 'Es una carrera de datos, y con ella el comportamiento es indefinido.', 'seq_cst solo cambia las operaciones atómicas. La escritura de extra sigue fuera: la carrera no desaparece.'], { ej: 'ene26c13' }) }),
 
     /* ── Junio 2026 ── */
-    'jun26-c1': () => ({ titulo: 'Tiempo, energía y potencia con perf', cat: 'herr', puntos: .5,
+    'jun26-c1': () => ({ titulo: 'Tiempo, energía y potencia con perf', cat: 'herr', grupo: 'perf', puntos: .5,
       enun: ['Hay un ejecutable `render` sin parámetros.', '1. ¿Qué mandato da su tiempo total de ejecución con perf?\n2. ¿Se puede medir su energía con perf? ¿Cómo?\n3. ¿Se puede medir su potencia? ¿Cómo?'],
       partes: [parte(.5, ['Tiempo total', 'Energía', 'Potencia'].map(t => casilla('07', 'jun26c1', t)))],
       ...propia('07', ['`perf stat ./render` da el tiempo transcurrido.', 'Sí, con un evento de energía: `perf stat -a -e power/energy-pkg/ ./render`.', 'La potencia no se mide directamente: energía / tiempo.', 'La solución oficial usa `power/energy-cores/` sin `-a`. Valen las dos formas.'], { ej: 'jun26c1' }) }),
-    'jun26-c2': () => ({ titulo: 'Dónde van las opciones de Valgrind', cat: 'herr', puntos: .5,
+    'jun26-c2': () => ({ titulo: 'Dónde van las opciones de Valgrind', cat: 'herr', grupo: 'valgrind', puntos: .5,
       enun: ['Para cada mandato, di si se ejecuta y qué caché L1 de datos se simula.', pre('A)  valgrind --tool=cachegrind --D1=16384,4,64 ./prog\nB)  valgrind --tool=cachegrind ./prog --D1=16384,4,64')],
       partes: [parte(.5, ['En A, la L1D simulada es', 'En B, la L1D simulada es', 'En B, «--D1=…» lo recibe'].map(t => casilla('07', 'jun26c2', t)))],
       ...propia('07', ['Los dos se ejecutan. Lo que va **antes** del ejecutable es para Valgrind; lo que va después, para el programa.', 'En A: 16 KB, 4 vías y líneas de 64 B.', 'En B: la caché por defecto, y `prog` recibe `--D1=…` como argumento.', 'Desde Valgrind 3.21 la simulación de caché hay que pedirla además con `--cache-sim=yes`. En el examen, responde como arriba.'], { ej: 'jun26c2' }) }),
@@ -548,7 +564,7 @@
       enun: ['Explica en qué consiste una relación sincroniza-con en el modelo de memoria de C++.', 'Una escritura atómica A con release y una lectura con acquire de otro hilo sobre el mismo objeto. ¿Cuándo sincroniza A con la lectura?'],
       partes: [parte(.5, [sel('Es una relación entre operaciones sobre…', 'objetos atómicos', ['cualquier variable compartida', 'variables declaradas volatile', 'líneas de una misma caché']), fijo('Si la lectura obtiene el valor que escribió A', SINO, 'Sí'), fijo('Si A se hubiera escrito con relaxed en vez de release', SINO, 'No'), fijo('Si obtiene el final de una cadena de leer-modificar-escribir que arrancó leyendo A', SINO, 'Sí'), fijo('Si obtiene un valor anterior al que escribió A', SINO, 'No')])],
       ...delaFuente('05', 'jun25c5') }),
-    'jun26-c7': () => ({ titulo: 'Promedio con oneTBB sin sincronizar', cat: 'codigo', puntos: 1,
+    'jun26-c7': () => ({ titulo: 'Promedio con oneTBB sin sincronizar', cat: 'codigo', grupo: 'tbb-reduce', puntos: 1,
       enun: ['Hay que calcular con oneTBB el promedio de un vector de enteros. Sin atómicos, cerrojos ni otra sincronización, y sin suponer cuántos hilos hay. Alguien propone esto:', pre('double promedio(std::vector<long> const & v) {\n  double s = 0.0;\n  tbb::parallel_for(std::size_t{0}, v.size(),\n    [&](std::size_t i) { s += v[i]; });\n  return s / v.size();\n}'), 'Di qué falla y completa la versión buena:', pre('double promedio(std::vector<long> const & v) {\n  double s = tbb::parallel_reduce(\n    tbb::blocked_range<std::size_t>(0, v.size()),\n    /* A */,\n    [&](auto const & r, double acc) {\n      for (auto i = r.begin(); i != r.end(); ++i) {\n        /* B */\n      }\n      return acc;\n    },\n    /* C */);\n  return /* D */;\n}')],
       partes: [parte(1, [sel('Fallo de la primera versión', 'carrera de datos sobre s', ['carrera de datos sobre v', 'i es compartida entre los hilos', 'parallel_for no admite lambdas']), sel('Hueco A', '0.0', ['1.0', 'v[0]', 'v.size()']), sel('Hueco B', 'acc += static_cast<double>(v[i]);', ['s += static_cast<double>(v[i]);', 'acc = static_cast<double>(v[i]);', 'acc += static_cast<double>(i);']), sel('Hueco C', 'std::plus<double>{}', ['std::multiplies<double>{}', 'std::minus<double>{}', 'std::divides<double>{}']), sel('Hueco D', 's / static_cast<double>(v.size())', ['s', 's / tbb::this_task_arena::max_concurrency()', 's / static_cast<double>(v.size() - 1)'])])],
       ...propia('07', ['`s` se captura por referencia y la escriben varios hilos: carrera de datos.', 'Con `parallel_reduce` cada tarea acumula en su propio parcial `acc`, que empieza en **0.0**.', 'B: `acc += static_cast<double>(v[i]);`. C: `std::plus` une los parciales.', 'D: se divide la suma entre el número de **elementos**, no de hilos.'], { ej: 'jun26c7' }) }),
@@ -560,7 +576,7 @@
       ...propia('04', ['Cada elemento de la estructura lleva los tres valores: `double muestra, ganancia, ajuste;`.', 'Se indexa el array y se elige el campo: `e[i].muestra = e[i].muestra * e[i].ganancia + e[i].ajuste;`.', 'Así cada línea de caché trae juntos los tres datos que se usan en la misma vuelta.'], { ej: 'jun26c10' }) }),
     'jun26-c11': () => B.qUnroll({}, true),
     'jun26-c12': () => B.qDir({}, true),
-    'jun26-c13': () => ({ titulo: 'Spinlock con un entero y fetch_or', cat: 'cerrojos', puntos: 1,
+    'jun26-c13': () => ({ titulo: 'Spinlock con un entero y fetch_or', cat: 'cerrojos', grupo: ['spin', 'captar-y-operar'], puntos: 1,
       enun: ['Se sustituye el `atomic_flag` de este spinlock por un `std::atomic<int>`, usando captar y operar y un almacenamiento.', pre(COD_CERROJO), pre('class cerrojo {\n  std::atomic<int> m_{0};\npublic:\n  void entrar() { while (/* A */) {} }\n  void salir()  { /* B */ }\n};')],
       partes: [parte(1, [sel('A', 'm_.fetch_or(1)', ['m_.fetch_or(0)', 'm_.fetch_and(1)', '!m_.fetch_or(1)']), sel('B', 'm_.store(0);', ['m_.store(1);', 'm_.fetch_or(0);', 'm_.fetch_and(1);'])])],
       ...propia('05', ['`fetch_or(1)` devuelve el valor anterior y deja un 1. Solo quien recibe 0 sale del bucle.', '`salir` escribe 0. Sin orden explícito las dos operaciones son seq_cst.'], { ej: 'jun26c13' }) }),
@@ -568,6 +584,10 @@
 
   function casoMSI(id) { return AE.sims05.casosMSI.find(x => x.id === id); }
   function grafoOA(id) { const S = AE.sims05, c = S.casosOA.find(x => x.id === id), res = mp().ocurre({ atomicas: c.atomicas, hilos: c.h, despues: c.despues }); return S.grafo(res, res.ub ? res.ejecCarrera : res.salidas[0].ejec); }
+
+  /* Cuestiones casi iguales: en la mezcla no salen dos del mismo grupo (además del «grupo» de cada una) */
+  const PAREJAS = { 'ene26-c1': 'etiqueta', 'jun26-c8': 'etiqueta', 'ene26-c7': 'amdahl-clases', 'jun26-c4': 'amdahl-clases', 'ene25-p3': 'msi', 'ene26-c11': 'msi', 'ene26-c8': 'tasas', 'jun26-c9': 'tasas', 'ene25-p2': 'desenrollar', 'jun26-c11': 'desenrollar', 'ene26-c10': 'cronograma', 'jun25-p3': 'cronograma' };
+  B.grupos = q => [].concat(q.grupo || [], PAREJAS[q.id] || []);
 
   /* ═════════════ los cuatro modelos, en el orden del examen ═════════════ */
   const serie = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));

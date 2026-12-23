@@ -169,7 +169,7 @@ test('lectura de números: formatos que se escriben y confusiones que no valen',
   const entero = { r: 2501 };
   for (const t of ['2501', '2.501', '2501 ciclos', ' 2501 ', 't = 2501']) assert.ok(v(entero, t), t);
   for (const t of ['2500', '2502', '2,501', '25,01', 'dos mil', '']) assert.ok(!v(entero, t), t);
-  assert.ok(v({ r: 28635.06, tol: .0003 }, '28.635 €'));
+  assert.ok(v({ r: 28635.06, tol: .0003, u: '€' }, '28.635 €'));
   assert.ok(!v({ r: 5 }, '5 mil') && !v({ r: 5 }, '5 millones'));
   const tasa = { r: 3 / 32, tasa: true };
   for (const t of ['3/32', '0,09375', '0.094', '9,4 %', '9,375%']) assert.ok(v(tasa, t), t);
@@ -218,16 +218,16 @@ test('Junio 2025 · P3: valen la tabla publicada (segunda vuelta en 24) y la cor
   assert.ok(E.cuestion(q, { ...crono(q.id, 0, [...J25A, [10, '26:IF']]), ...b }).puntos < 2);
 });
 
-test('rellenar el cronograma entero con lo mismo no puntúa, y las celdas de más restan', () => {
+test('rellenar el cronograma entero con lo mismo no puntúa, y las celdas de más diluyen', () => {
   for (const id of ['ene26-c10', 'jun25-p3']) {
     const q = B.cuestion(id);
-    for (const e of ['IF', 'ID', 'EX', 'M', 'WB', '-', 'X']) {
+    for (const e of ['IF', 'ID', 'EX', 'M', 'WB', '-', '--', 'X', 'stall']) {
       const r = {};
       q.partes.forEach((p, n) => p.crono.filas.forEach((_, f) => { for (let c = 1; c <= p.crono.n; c++) r[`${id}.${n}/${f},${c}`] = e; }));
       cerca(E.cuestion(q, r).puntos, 0);
     }
     const todo = E.solucion([q]), p = q.partes[0].puntos, total = E.cuestion(q, todo).partes[0].crono.total;
-    cerca(E.cuestion(q, { ...todo, [`${id}.0/1,19`]: 'WB', [`${id}.0/2,19`]: 'WB' }).partes[0].puntos, p * (total - 2) / total);
+    cerca(E.cuestion(q, { ...todo, [`${id}.0/1,19`]: 'WB', [`${id}.0/2,19`]: 'WB' }).partes[0].puntos, p * total / (total + 2));
   }
 });
 
@@ -274,13 +274,32 @@ test('Junio 2026 · C12: las dos tablas publicadas sacan 2 puntos, y la correcta
   }
 });
 
-test('Enero 2025 · P2: ciclos publicados (25, 2501, 1301, 4, 826) y mejoras válidas (30, 751, factor 5, 661)', () => {
+test('Enero 2025 · P2: ciclos publicados (25, 2501, 1301, 4, 826) y las demás respuestas válidas', () => {
   const q = B.cuestion('ene25-p2');
-  const a = ['1', '2', '7', '8', '16', '23', '24', '25', '2501'];
-  completo('ene25-p2', teclea(q, [...a, '26', '1301', '4', '3', '33', '826']));
-  completo('ene25-p2', teclea(q, [...a, '26', '1.301', '4', '3', '30', '751']));
-  completo('ene25-p2', teclea(q, [...a, '26', '1301', '5', '3', '33', '661']));
-  assert.ok(E.cuestion(q, teclea(q, [...a, '26', '1301', '4', '3', '31', '776'])).puntos < 2.25);
+  const a = ['1', '2', '7', '8', '16', '23', '24', '25', '2501', '26', '1301'];
+  completo('ene25-p2', teclea(q, [...a, '4', '3', '33', '826'])); // la publicada
+  completo('ene25-p2', teclea(q, [...a, '5', '3', '33', '661']));
+  completo('ene25-p2', teclea(q, [...a, '4', '3', '30', '751']));
+  // entre la mejor y la publicada también son planificaciones válidas
+  completo('ene25-p2', teclea(q, [...a, '4', '3', '31', '776']));
+  completo('ene25-p2', teclea(q, [...a, '4', '3', '32', '801']));
+  completo('ene25-p2', teclea(q, [...a, 'cinco', 'tres', '33 ciclos por vuelta', '661 ciclos de reloj']));
+  for (const mal of [['3', '3', '33', '826'], ['6', '3', '33', '661'], ['4', '3', '29', '726'], ['4', '3', '34', '851']]) assert.ok(E.cuestion(q, teclea(q, [...a, ...mal])).puntos < 2.25, mal.join());
+  // la respuesta correcta que se enseña y la solución dicen lo mismo, con las dos lecturas
+  const factor = q.partes[2].campos[0];
+  assert.deepEqual([factor.r, factor.oficial], [5, 4]);
+  assert.ok(!/dividir/.test(q.partes[2].t), 'el examen real no lleva la condición de dividir');
+  const sol = q.sol().filter(x => typeof x === 'string').join(' ');
+  assert.match(sol, /dos lecturas.*el máximo es \*\*5\*\*.*potencias de 2.*\*\*4\*\*/);
+});
+
+test('Desenrollado en la mezcla: d pide el mínimo y el factor no admite dos lecturas', () => {
+  for (const q of variantes('ene25-p2').slice(0, 20)) {
+    assert.match(q.partes[3].t, /menor número de ciclos/); assert.match(q.partes[2].t, /dividir al número de vueltas/);
+    const [f] = q.partes[2].campos, [porVuelta] = q.partes[3].campos;
+    assert.equal(f.r, 4); assert.equal(f.alt, undefined); assert.equal(f.oficial, undefined);
+    assert.equal(E.valor(porVuelta, String(porVuelta.r + 1)), 'mal');
+  }
 });
 
 test('Enero 2025 · P2: con 5 copias no se puede bajar de 33 (búsqueda exacta, tarda medio minuto: LENTO=1)', { skip: !process.env.LENTO }, () => {
@@ -317,7 +336,7 @@ test('500 mezclas: sin errores, suman 10, sin repetidas, respuestas finitas y 10
     assert.deepEqual(x.cuestiones.map(q => q.cat), molde.map(id => B.cuestion(id).cat), 'v' + v);
     cerca(x.cuestiones.reduce((s, q) => s + q.puntos, 0), 10);
     assert.equal(new Set(x.cuestiones.map(q => q.id)).size, x.cuestiones.length, 'repetida en v' + v);
-    const grupos = x.cuestiones.map(q => B.cuestion(q.id).grupo).filter(Boolean);
+    const grupos = x.cuestiones.flatMap(q => B.grupos(B.cuestion(q.id)));
     assert.equal(new Set(grupos).size, grupos.length, 'dos del mismo grupo en v' + v);
     for (const q of x.cuestiones) {
       assert.equal(!!q.variante, B.CALCULO.includes(q.id));
@@ -366,11 +385,13 @@ function tasas(accesos, L1, L2) {
 
 test('variantes de caché: coinciden con otra implementación de LRU', () => {
   for (const q of variantes('ene26-c8')) {
-    const { N, campos, kb } = q.params, paso = campos * 8, acc = [];
-    const idx = campos === 2 ? 1 : 3, otros = [...Array(campos).keys()].filter(i => i !== idx).slice(0, 3);
-    for (let i = 0; i < N; i++) acc.push(i * paso + idx * 8);
+    const { N, campos, kb, kb2, l2, primeros, leidos } = q.params, paso = campos * 8, acc = [];
+    const idx = campos === 2 ? 1 : 3, resto = [...Array(campos).keys()].filter(i => i !== idx);
+    const uno = [idx, ...resto.slice(0, primeros - 1)], otros = resto.slice(primeros - 1).slice(0, leidos);
+    assert.ok(uno.length === primeros && otros.length === leidos, 'los campos del enunciado existen');
+    for (let i = 0; i < N; i++) for (const o of uno) acc.push(i * paso + o * 8);
     for (let i = 0; i < N; i++) for (const o of otros) acc.push(i * paso + o * 8);
-    tasas(acc, [kb * 1024, 8, 64], [1 << 20, 16, 64]).forEach((x, i) => cerca(valores(q)[i], x, 1e-12));
+    tasas(acc, [kb * 1024, 8, 64], [kb2 * 1024, 16, l2]).forEach((x, i) => cerca(valores(q)[i], x, 1e-12));
   }
   for (const q of variantes('jun26-c9')) {
     const { N, fuentes, elem, l1, l2 } = q.params, acc = [];
@@ -473,7 +494,8 @@ function ciclos(lineas, { me, ar, alm = ar, ent }) {
 
 /* Un DOM de juguete, lo justo para leer los enunciados que se pintan con AE.h */
 globalThis.document = {
-  createElement: tag => ({ tag, nodeType: 1, hijos: [], setAttribute() {}, addEventListener() {}, append(...x) { this.hijos.push(...x); } }),
+  createElement: tag => ({ tag, nodeType: 1, hijos: [], setAttribute() {}, addEventListener() {}, classList: { toggle() {} }, append(...x) { this.hijos.push(...x); } }),
+  createElementNS(ns, tag) { return this.createElement(tag); },
   createTextNode: t => ({ nodeType: 3, t }),
 };
 const llano = n => n.nodeType === 3 ? n.t : n.hijos.map(llano).join('');
@@ -482,13 +504,13 @@ const textos = (n, tag) => n.tag === tag ? [llano(n)] : (n.hijos || []).flatMap(
 test('Junio 2026 · C11 y sus variantes: la versión buena conserva el resultado y las otras no, o son más lentas', () => {
   const casos = [B.cuestion('jun26-c11'), ...variantes('jun26-c11').slice(0, 60)];
   for (const q of casos) {
-    const p = q.params || { mul: 'mul', add: 'add', me: 5, ar: 4, orden: [2, 0, 1, 3] }, x = B.casoBucle26(p);
+    const p = q.params || { mul: 'mul', add: 'add', me: 5, ar: 4, ent: 4, orden: [2, 0, 1, 3] }, x = B.casoBucle26(p);
     const bloques = q.enun.filter(e => typeof e === 'function').flatMap(e => textos(e(), 'pre'));
     // bloques: el original y las versiones A-D, en orden
     assert.equal(bloques.length, 5);
     const lineas = b => b.split('\n').map(s => s.trim()), run = (ls, k) => JSON.stringify(ejecuta(ls, k, { t4: 0, s1: 0 }, new Map()));
     const original = run(lineas(bloques[0]), 6);
-    const L = { me: p.me, ar: p.ar, ent: p.ar };
+    const L = { me: p.me, ar: p.ar, ent: p.ent };
     assert.equal(ciclos(lineas(bloques[0]), L), valores(q)[1]);
     assert.equal(x.dos.total, valores(q)[2]);
     assert.equal(E.optimo(x.x2, x.L), x.dos.total);
@@ -602,4 +624,143 @@ test('reloj: tiempo real, pausa y reloj del equipo atrasado', () => {
   assert.equal(E.gastado(t, 1000000 + 60000 - 3600000), 60000);
   assert.equal(E.reloj(150 * 60000), '2:30:00');
   assert.equal(E.reloj(59001), '0:01:00');
+});
+
+/* ── lo que encontró la revisión independiente ── */
+test('A3 y A4: la disponibilidad vale sin el signo % y las ventas admiten un 0,5 %', () => {
+  const q = B.cuestion('ene25-p1');
+  for (const d of ['0,99427', '99,427 %', '99,427', '99,43']) completo('ene25-p1', teclea(q, ['4166,67', d, '28635']));
+  for (const v of ['28650', '28500', '28.500 € al año', '28770', '28650 euros anuales']) completo('ene25-p1', teclea(q, ['4166,67', '0,99427', v]));
+  const [, disp, ventas] = q.partes[0].campos;
+  for (const d of ['994,27', '9,9427', '0,9', '99,9', '0,0099427']) assert.equal(E.valor(disp, d), 'mal', d);
+  // 28 800 es dividir MTTR entre MTTF: otro método, no un redondeo
+  for (const v of ['28800', '28400', '2863', '286350']) assert.equal(E.valor(ventas, v), 'mal', v);
+  for (const x of variantes('ene25-p1')) {
+    const { fit, mttr, ventas: total } = x.params, c = x.partes[0].campos[2];
+    assert.equal(c.tol, .005);
+    assert.equal(E.valor(c, String(total * mttr / (1e9 / fit))), 'mal', `el método equivocado no puede colar: ${fit} ${mttr}`);
+  }
+});
+
+test('A5: formas normales de escribir', () => {
+  const vale = (c, xs) => { for (const t of xs) assert.ok(E.acierta(E.valor(c, t)), `debería valer «${t}» para ${c.r}`); };
+  const no = (c, xs) => { for (const t of xs) assert.equal(E.valor(c, t), 'mal', `no debería valer «${t}» para ${c.r}`); };
+  const ciclos = { r: 2501 };
+  vale(ciclos, ['2501 ciclos de reloj', '2.501 ciclos', '2 501', '2501 ciclos en total', 't = 2501 ciclos', '25·100 + 1 = 2501', '≈ 2501', '2501.', 'son 2501 ciclos']);
+  no(ciclos, ['2501 ms', '2501 €', '2501 o 1301', '2501 y 1301', '2501 cosas', '1301 = 2501 - 1200', '<2501', '2501 ciclos cada 2 iteraciones']);
+  const euros = { r: 28635, u: '€', tol: .005 };
+  vale(euros, ['28650 € al año', '28.650 €/año', '€28650', '28650 euros anuales', '28,65 mil euros', '0,02865 millones de €', 'unos 28650 €']);
+  no(euros, ['28650 ms', '28650 millones', '28 mil', '28650 € o más']);
+  const ms = { r: 0.4, u: 'ms' };
+  vale(ms, ['0,4', '0,4 ms', '0,4ms', '400 µs', '400 us', '0,0004 s', '0.4 milisegundos']);
+  no(ms, ['0,4 s', '0,4 µs', '400', '0,4 h', '0,4 ciclos o ms']);
+  const horas = { r: 4166.67, u: 'horas', tol: .001 };
+  vale(horas, ['4166,67', '4.166,67 h', '4166,67 horas', '173,61 días']);
+  no(horas, ['4166,67 s', '4166,67 ms']);
+  const dos = { r: 2 };
+  vale(dos, ['2', 'dos', 'Dos', 'dos bloques', '2 contadores', 'S = 2', '2x', 'x2', '2 veces más rápido', '2 (dos)', '2,0']);
+  no(dos, ['tres', 'dos o tres', '2 o 3', 'un par', 'doce', '2 (3)', '-2', '2 ms']);
+  vale({ r: 26 }, ['veintiséis', 'veintiseis ciclos']);
+  vale({ r: 0 }, ['ninguno', 'cero']);
+  vale({ r: 3 / 32, tasa: true }, ['3/32 (0,09375)', '3/32 = 9,4 %', '9,4 por ciento', '1/8 = 3/32']);
+  no({ r: 3 / 32, tasa: true }, ['3/32 (0,5)', 'tres', '3/32 = 1/8', '3/32 o 1/8']);
+  // copias inválidas y memoria: «v0=1, v1=0»
+  const par = { r: '1, 0', lista: 'par' };
+  vale(par, ['1, 0', '(1, 0)', '{1,0}', '[1 0]', '1 y 0', 'v0=1, v1=0', 'v[0]=1, v[1]=0', 'v1=0; v0=1', 'v0 = 1 y v1 = 0', 'v = {1, 0}']);
+  no(par, ['0, 1', 'v0=0, v1=1', 'v0=1', 'v0=1, v0=0', '1', '1, 0, 0', 'v0=1, v1=0 o 2']);
+  vale({ r: 1 }, ['v[0]=1', 'v0 = 1', 'Z=1', 't1 = 1']);
+  const nodos = { r: 'P2, P4', lista: 'conj' };
+  vale(nodos, ['P2, P4', '{P4, P2}', 'p2 y p4', '2, 4', 'nodos 2 y 4', '[P2 P4]']);
+  no(nodos, ['P2', 'P2, P4, P1', 'P2 o P4', 'P2, P4 no', 'P24']);
+  for (const t of ['-', '--', '—', '––', '- -', '_', 'stall']) assert.equal(E.normaCelda(t), '-', t);
+  for (const t of ['if', 'IF1', 'IF.']) assert.equal(E.normaCelda(t), 'IF', t);
+});
+
+test('B1: en una espera vale el guion o la etapa repetida, y solo la suya', () => {
+  for (const q of [B.cuestion('ene26-c10'), B.cuestion('jun25-p3'), ...variantes('ene26-c10').slice(0, 15), ...variantes('jun25-p3').slice(0, 15)]) {
+    const resp = E.solucion([q]);
+    let esperas = 0;
+    q.partes.forEach((p, n) => {
+      assert.ok(q.enun.some(x => typeof x === 'string' && /etapa repetida/.test(x)));
+      for (const [k, v] of Object.entries(p.crono.sol[0])) if (v === '-' && !p.crono.dadas.includes(+k.split(',')[0])) {
+        const etapa = p.crono.esp[k]; assert.match(etapa, /^(IF|ID|EX|M)$/);
+        resp[`${q.id}.${n}/${k}`] = etapa; esperas++;
+      }
+    });
+    assert.ok(esperas > 0);
+    cerca(E.cuestion(q, resp).puntos, q.puntos);
+    // otra etapa en la espera no vale
+    const p = q.partes[0].crono, k = Object.keys(p.esp)[0];
+    assert.ok(E.cuestion(q, { ...resp, [`${q.id}.0/${k}`]: p.esp[k] === 'WB' ? 'IF' : 'WB' }).puntos < q.puntos);
+  }
+});
+
+test('B2: se puntúa bien / max(solución, escritas), sin doble castigo, y rellenarlo todo da 0', () => {
+  const q = B.cuestion('ene26-c10'), todo = E.solucion([q]), base = E.cuestion(q, todo).partes[0].crono.total;
+  // una celda mal en su sitio solo pierde esa; una celda de más no anula una buena
+  const unaMal = { ...todo, 'ene26-c10.0/1,2': 'EX' };
+  cerca(E.cuestion(q, unaMal).partes[0].puntos, .5 * (base - 1) / base);
+  const desplazada = { ...todo, 'ene26-c10.0/1,2': '', 'ene26-c10.0/1,19': 'IF' };
+  cerca(E.cuestion(q, desplazada).partes[0].puntos, .5 * (base - 1) / base);
+  for (const id of ['ene26-c10', 'jun25-p3']) for (const x of [B.cuestion(id), ...variantes(id).slice(0, 25)]) for (const e of ['IF', 'ID', 'EX', 'M', 'WB', '-']) {
+    const r = {};
+    x.partes.forEach((p, n) => p.crono.filas.forEach((_, f) => { for (let c = 1; c <= p.crono.n; c++) r[`${x.id}.${n}/${f},${c}`] = e; }));
+    cerca(E.cuestion(x, r).puntos, 0);
+  }
+});
+
+test('B3: «I» en todos los estados del directorio queda por debajo de 0,2 de 1', () => {
+  for (const q of [B.cuestion('jun26-c12'), ...variantes('jun26-c12')]) {
+    const r = {};
+    q.partes[0].tabla.filas.forEach((f, i) => f.celdas.forEach((c, j) => { if (j % 2 === 0) r[`${q.id}.0.${i}_${j}`] = 'I'; }));
+    const x = E.cuestion(q, r).partes[0].puntos;
+    assert.ok(x < .2, `${x} ${JSON.stringify(q.params)}`);
+  }
+});
+
+test('B5: la barrera final pesa poco: con solo quién ejecuta cada bloque, 0,4 de 0,5', () => {
+  const q = B.cuestion('ene25-c4');
+  cerca(E.cuestion(q, teclea(q, ['el hilo principal (0)', 'un hilo cualquiera, solo uno', 'hay, implícita', 'solo si se escribe barrier después'])).puntos, .4);
+});
+
+test('C1: en la mezcla no salen juntas dos cuestiones casi iguales', () => {
+  const PARES = [['ene25-c2', 'jun26-c1'], ['ene26-c4', 'jun26-c2'], ['ene25-c6', 'ene26-c12'], ['ene25-c6', 'jun26-c13'], ['ene26-c12', 'jun26-c13'], ['jun25-p5', 'jun26-c13'], ['jun25-c5', 'jun26-c6'], ['ene26-c6', 'jun26-c7'], ['ene26-c1', 'jun26-c8'], ['ene26-c7', 'jun26-c4'], ['ene25-p3', 'ene26-c11'], ['ene26-c8', 'jun26-c9'], ['ene25-p2', 'jun26-c11'], ['ene26-c10', 'jun25-p3'], ['jun25-p4', 'ene26-c13']];
+  for (const [a, b] of PARES) assert.ok(B.grupos(B.cuestion(a)).some(g => B.grupos(B.cuestion(b)).includes(g)), `${a} y ${b} sin grupo común`);
+  const salen = new Set();
+  for (let v = 1; v <= 3000; v++) {
+    const ids = B.plan(v).plan.map(x => x.id);
+    for (const [a, b] of PARES) assert.ok(!(ids.includes(a) && ids.includes(b)), `v${v}: ${a} y ${b}`);
+    ids.forEach(i => salen.add(i));
+  }
+  assert.equal(salen.size, 48, 'los grupos no dejan fuera ninguna cuestión');
+});
+
+test('C2: en Junio 2026 · C11 con números nuevos la aceleración cambia', () => {
+  const s = variantes('jun26-c11').map(q => valores(q)[3].toFixed(3));
+  assert.ok(new Set(s).size >= 15, [...new Set(s)].join(' '));
+  assert.ok(s.filter(x => x === '2.000').length < s.length / 10);
+  for (const q of variantes('jun26-c11').slice(0, 10)) assert.match(q.enun.filter(x => typeof x === 'string').join(' '), q.params.ent ? /tras|Entre `addi`/ : /no hay que esperar/);
+});
+
+test('C3 y C4: C8 tiene muchas ternas, ninguna trivial, y «1 millón» va en singular', () => {
+  const t = new Set();
+  for (let s = 1; s <= 600; s++) { const v = valores(B.variante('ene26-c8', s * 31)); assert.ok(v[2] < 1); t.add(v.map(x => x.toFixed(4)).join()); }
+  assert.ok(t.size >= 18, String(t.size));
+  let uno = 0;
+  for (const q of [...variantes('jun26-c4'), ...variantes('jun26-c4').slice(0, 1), B.qAhorro({ ic: 1e6 }), B.qAhorro({ ic: 2e6 })]) {
+    const e = q.enun.join(' ');
+    assert.ok(!/ejecuta 1 millones/.test(e), e);
+    if (/ejecuta 1 millón de/.test(e)) uno++;
+  }
+  assert.ok(uno > 0);
+});
+
+test('D3 y D4: el apartado 3 del spinlock se explica y los huecos van en orden', () => {
+  assert.match(B.cuestion('ene26-c12').sol().join(' '), /3\. Con todo en \*\*seq_cst\*\*/);
+  for (const id of B.IDS) {
+    const q = B.cuestion(id), letras = [];
+    const llano2 = n => n.nodeType === 3 ? n.t : n.hijos.map(llano2).join('');
+    for (const e of q.enun) if (typeof e === 'function') { const n = e(); if (n.tag === 'pre') letras.push(...[...llano2(n).matchAll(/\/\* ([A-E]) \*\//g)].map(x => x[1])); }
+    if (letras.length) assert.deepEqual(letras, ['A', 'B', 'C', 'D', 'E'].slice(0, letras.length), id);
+  }
 });
