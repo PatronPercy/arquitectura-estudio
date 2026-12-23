@@ -68,6 +68,16 @@ En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en e
 | E5_3 · ej. 2 | Los `sync` aseguran que los dos registros valen 1 | Solo impiden que los dos valgan 0. Además el código carga `z` donde va `x` | Alta |
 | L5_3 · 18 y 20 | Estados con `r1` | Son de `r2`: r1 es el valor que se escribe | Alta |
 
+## Tema 06
+
+| Dónde | Qué dice | Qué sale | Seguridad |
+|---|---|---|---|
+| L6_2 · 20 | RAID 3 entrelaza bits | Las diapositivas 24 y 26 dicen bytes, que es lo que usa la web | Alta |
+| L6_2 · 27 | En RAID 5 un disco se llama «Disco P» | También guarda datos: la paridad está repartida | Alta |
+| L6_2 · 28 | En RAID 6 la paridad está «replicada» | Dos copias iguales no recuperan dos datos. Se entiende como doble redundancia, con dos paridades distintas | Media, de redacción |
+| L6_1 · 36 | «La NPU se implementa…» en la diapositiva de LPU | Habla de la LPU | Alta |
+| L6_1 · 44 | Hailo-8 como VPU | En las diapositivas 29 y 56 es una NPU | Media |
+
 ## Tema 07
 
 | Dónde | Qué dice | Qué sale | Seguridad |

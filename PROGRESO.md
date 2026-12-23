@@ -7,7 +7,7 @@
 | 05 Multiprocesadores | en marcha | — | — | — |
 | 02 Rendimiento y energía | sí | motores 31/31, navegador 213/213 | hecha, con todo corregido | no hacía falta |
 | 07 Laboratorios y práctica | en marcha | — | — | — |
-| 06 Infraestructuras | en marcha | — | — | — |
+| 06 Infraestructuras | sí | motores 25/25, navegador 148/148 | hecha, con todo corregido | no hacía falta |
 | 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
 | 08 Simulacro | — | — | — | — |
 
@@ -36,3 +36,9 @@
 - La revisión recalculó los 20 ejercicios y comparó los motores en 50 000 rondas al azar, sin discrepancias.
 - Corregidos un CPI medio mal puesto, resultados que se veían antes de empezar y la evolución de la frecuencia (un 15 % al año hasta finales de los 80 y un 40 % después).
 - De nueve avisos quedan cinco. Dos de la primera lectura estaban mal y se han rehecho.
+
+### 06 Infraestructuras
+- 9 unidades, 7 simuladores, 18 ejercicios (17 propios, no hay boletín) y 15 preguntas.
+- La revisión comparó RAID en 60 000 configuraciones al azar, el array sistólico y el disco, sin discrepancias.
+- La teoría bajó de 261 a 153 huecos: los modelos y cifras comerciales están en tablas de consulta.
+- Quitada la conclusión de que la TPU acaba antes que la GPU: los datos no la sostienen.

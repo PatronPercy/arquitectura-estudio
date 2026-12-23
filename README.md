@@ -12,7 +12,7 @@ El progreso se guarda solo en tu navegador.
 | 03 | [CPU](temas/03-cpu/index.html) | hecha |
 | 04 | [Memoria caché](temas/04-cache/index.html) | hecha |
 | 05 | Multiprocesadores | pendiente |
-| 06 | Procesadores, almacenamiento e infraestructuras | pendiente |
+| 06 | [Procesadores, almacenamiento e infraestructuras](temas/06-infraestructuras/index.html) | hecha |
 | 07 | Laboratorios y práctica | pendiente |
 | 08 | Simulacro de examen | pendiente |
 
