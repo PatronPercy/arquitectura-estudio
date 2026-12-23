@@ -3,7 +3,7 @@
 | Web | Hecha | Pruebas | Revisión independiente | Aprobada |
 |---|---|---|---|---|
 | 03 CPU | sí | motores 34/34, navegador 105/105 | hecha, con todo corregido | sí |
-| 04 Memoria caché | en marcha | — | — | — |
+| 04 Memoria caché | sí | motores 26/26, navegador 179/179 | hecha, con todo corregido | no hacía falta |
 | 05 Multiprocesadores | en marcha | — | — | — |
 | 02 Rendimiento y energía | en marcha | — | — | — |
 | 07 Laboratorios y práctica | en marcha | — | — | — |
@@ -24,3 +24,9 @@
 - La revisión no encontró resultados erróneos: 30 000 casos de Flynn y 8000 repartos de tareas comparados con otra implementación.
 - Corregidos dos errores de contenido (una suma acumulada sí se puede repartir; la prueba del aviso de la gráfica) y las notas que se quedaban en pantalla al editar.
 - Se recortaron tres ejercicios y un simulador, porque el tema es corto.
+
+### 04 Memoria caché
+- 13 unidades, 6 simuladores, 19 ejercicios y 15 preguntas.
+- La revisión no encontró ningún resultado erróneo. Comparó las cachés, el búfer y los tiempos con implementaciones propias en más de 50 000 casos y compiló el código de las transformaciones.
+- E4_3 no tiene solución oficial. Sale 5/56, 1 y 5/56 en el ejercicio 1, y 13/28, 5/26 y 5/56 en el 2, leyendo `d` una vez por vuelta.
+- Corregidos dos textos, controles que bloqueaban el simulador y avisos que no eran errores.

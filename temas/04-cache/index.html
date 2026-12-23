@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memoria caché</title>
+<meta name="claude:search" content="Web de estudio en español sobre memoria caché: campos de la dirección, correspondencia, tipos de fallo, escrituras, tiempo medio de acceso, TLB y optimizaciones. Teoría con huecos, simuladores que calculan aciertos y fallos paso a paso, ejercicios de examen resueltos y un test.">
+<link rel="stylesheet" href="../../comun/css/base.css">
+<style>
+/* Color propio del tema: azul */
+:root{--acento:light-dark(#1d4ed8,#93b4ff);--acento-suave:light-dark(#e3ebfd,#1d2b4d);--sobre-acento:light-dark(#ffffff,#0b1224)}
+.cuentas{padding-left:1.4em;margin:12px 0}.cuentas li{margin:5px 0;max-width:80ch}.cuentas p{margin-left:-1.4em}
+.si-txt{color:var(--bien)}.no-txt{color:var(--mal)}
+.bits{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.bits span{display:grid;gap:2px;border-bottom:5px solid var(--linea);border-radius:4px;background:var(--fondo2);padding:4px 8px}
+.panel .bits span{background:var(--papel)}
+.bits small{font-size:12.5px;line-height:1.3;color:var(--gris)}.bits code{font-size:16px}
+.bits .b-e{border-color:var(--e-M);background:var(--e-M)}.bits .b-i{border-color:var(--e-EX);background:var(--e-EX)}.bits .b-d{border-color:var(--e-ID);background:var(--e-ID)}
+.bits .b-e small,.bits .b-i small,.bits .b-d small{color:var(--tinta)}
+.lineas{font-size:14px}.lineas td,.lineas th{border:1px solid var(--linea);padding:5px 9px;min-width:74px}
+.lineas td b,.lineas td small{display:block;white-space:nowrap}.lineas td small{font-size:12.5px;color:var(--gris);line-height:1.35}.lineas td small.sucia{color:var(--ojo);font-weight:600}
+.lineas td.acierto{background:var(--bien-suave)}.lineas td.fallo{background:var(--mal-suave)}
+.tira{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 14px}
+.tira span{font:14px/1 var(--mono);padding:8px 9px;border-radius:4px;background:var(--fondo2);border:2px solid transparent}
+.panel .tira span{background:var(--papel)}
+.tira span.h{background:var(--bien-suave)}.tira span.x{background:var(--mal-suave)}.tira span.on{border-color:var(--tinta);font-weight:600}
+.mapa-caja{margin:8px 0}.mapa{display:grid;gap:2px;margin-top:3px}
+.mapa i{aspect-ratio:1;border-radius:2px;background:var(--fondo3);min-width:0}
+.mapa i.h{background:var(--bien)}.mapa i.x{background:var(--mal)}.mapa i.cur{outline:2px solid var(--tinta);outline-offset:1px}
+.junta td{white-space:nowrap}
+@media(max-width:620px){label[for=c-opt-que]{grid-column:1/-1}.junta td,.junta th{padding-inline:7px}}
+</style>
+</head>
+<body>
+<noscript>Esta web necesita JavaScript.</noscript>
+<script src="../../comun/js/nucleo.js"></script>
+<script src="../../comun/js/app.js"></script>
+<script src="../../comun/js/pasos.js"></script>
+<script src="../../comun/js/crono.js"></script>
+<script src="../../comun/js/teoria.js"></script>
+<script src="../../comun/js/ejercicios.js"></script>
+<script src="../../comun/js/test.js"></script>
+<script src="motores/cache.js"></script>
+<script src="motores/bucles.js"></script>
+<script src="motores/casos.js"></script>
+<script src="motores/rendimiento.js"></script>
+<script src="motores/bufer.js"></script>
+<script src="motores/compilador.js"></script>
+<script src="simuladores.js"></script>
+<script src="teoria.js"></script>
+<script src="preguntas.js"></script>
+<script src="ejercicios.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

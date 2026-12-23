@@ -50,7 +50,12 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 
 | Dónde | Qué dice | Qué sale | Seguridad |
 |---|---|---|---|
+| Enero 2026 · C8 y boletín de recorridos · ej. 1 | En el segundo bucle, «Total de fallos L2 = 1024» | Son fallos de L1. En L2 son todo aciertos, como dice después la propia solución. El resultado final es correcto | Alta |
 | Boletín de recorridos de código · ej. 2 | Presenta un código transformado | Es el mismo código del enunciado: falta el cambio a estructura de arrays. La tasa de 1/8 corresponde a la versión del examen de enero de 2026 | Alta |
+| L4_2 · 10 | Una casilla de la figura pone 43 bits de etiqueta de L1 | Son 28: 41 bits físicos menos 7 de índice y 6 de desplazamiento | Alta |
+
+No son errores, pero ayudan a leerlos: en E4_2 ej. 2.3, los 2,40 ns son solo de L1 y L2; con memoria son 3,36.
+En junio 2026 C2, desde Valgrind 3.21 hace falta además `--cache-sim=yes`; en el examen, responde como la solución oficial.
 
 ## Tema 05
 
@@ -68,4 +73,4 @@ Diferencias encontradas al recalcular el material. **Alta**: comprobado con un c
 |---|---|---|---|
 | `ejem4Single.c` | «No hay barrera» tras `single` | Sí la hay, salvo con `nowait`, como dice P1_1 · 7 | Alta |
 
-Los avisos de los temas 02, 04, 05 y 07 son de la primera lectura. Se volverán a comprobar al hacer cada web.
+Los avisos de los temas 05 y 07 son de la primera lectura. Se completan al integrar cada web.
