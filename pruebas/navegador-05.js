@@ -12,7 +12,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const p = await nueva(1280, 900), ve = async h => { await p.goto(u + '#' + h); await p.reload(); await p.waitForSelector('main h1, main h2'); }, foto = async (q, n, op) => out && q.screenshot({ path: `${out}/${n}.png`, ...op });
   const boton = n => p.getByRole('button', { name: n, exact: true }).click(), fin = () => boton('Ir al final'), sig = () => p.getByRole('button', { name: 'Paso siguiente (flecha derecha)' }).click();
   const cifra = () => p.locator('.cifras .clave b').first().innerText(), main = () => p.locator('main').innerText();
-  const SIM = ['msi', 'directorio', 'trafico', 'consistencia', 'cerrojos', 'barreras', 'ocurre'], RUT = ['inicio', ...Array.from({ length: 14 }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
+  const SIM = ['msi', 'directorio', 'trafico', 'consistencia', 'cerrojos', 'barreras', 'ocurre'], RUT = ['inicio', ...Array.from({ length: 15 }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
   const desborde = async (q, n) => prueba(`desborde ${n}`, async () => { const d = await q.evaluate(() => { const W = document.documentElement.clientWidth; return document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('.rueda,pre,.pest,.codigo')).slice(0, 3).map(e => e.tagName + '.' + (e.getAttribute('class') || '')) : []; }); assert.deepEqual(d, []); });
 
   if (parte !== 'funciones') for (const [w, t] of [[1280, 'light'], [390, 'dark'], [720, 'light'], [1280, 'dark'], [390, 'light']]) {
@@ -43,8 +43,21 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const malas = await p.evaluate(max => AE.teoria05.flatMap(x => x.bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])])).map(f => f[1]).filter(s => { const m = s.match(/^(L5_\d) · (\d+)$/); return m ? +m[2] > max[m[1]] || +m[2] < 1 : /^L5/.test(s); }), max);
     assert.deepEqual(malas, []);
   });
+  await prueba('cada hueco acepta su respuesta y todas sus variantes, y rechaza las que no tocan', async () => {
+    await ve('teoria-1');
+    const r = await p.evaluate(() => {
+      const prueba = (hueco, valor) => { const d = AE.h('div', AE.frase('[[' + hueco + ']]', true, () => {})); document.body.append(d); const i = d.querySelector('input'); i.value = valor; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); const ok = !!d.querySelector('.hueco.ok'); d.remove(); return ok; };
+      const frases = AE.teoria05.flatMap(x => x.bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])])), malas = []; let n = 0;
+      for (const f of frases) for (const m of f[0].match(/\[\[.+?\]\]/g)) { const h = m.slice(2, -2); for (const v of h.split('|')) { n++; if (!prueba(h, v)) malas.push(h + ' ← ' + v); } }
+      const de = t => frases.find(f => f[0].includes(t))[0].match(/\[\[(.+?)\]\]/)[1];
+      const no = [['El bucle repite mientras', 'constante'], ['El bucle repite mientras', 'siempre 1'], ['Poner SYNC tras cada acceso', 'consistencia total'], ['Poner SYNC tras cada acceso', 'global'], ['Poner SYNC tras cada acceso', 'total']].filter(([t, v]) => prueba(de(t), v));
+      const si = [['B debe ver los', 'valores'], ['**Invalid**', 'recuperar'], ['**Orden de programa**', 'dirección']].filter(([t, v]) => !prueba(de(t), v));
+      return { malas, no, si, n };
+    });
+    assert.deepEqual(r.malas, []); assert.deepEqual(r.no, []); assert.deepEqual(r.si, []); assert.ok(r.n > 450, String(r.n));
+  });
   await prueba('modo Repaso: aciertos, fallos y variantes', async () => {
-    for (let i = 1; i <= 14; i++) { await ve('teoria-' + i); if (i === 1) await boton('Repaso');
+    for (let i = 1; i <= 15; i++) { await ve('teoria-' + i); if (i === 1) await boton('Repaso');
       const malos = await p.evaluate(i => AE.teoria05[i - 1].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => f[0].match(/\[\[.+?\]\]/g) || []).length - document.querySelectorAll('.hueco input').length, i); assert.equal(malos, 0, 'unidad ' + i);
       const xs = await p.evaluate(i => AE.teoria05[i - 1].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => f[0].match(/\[\[.+?\]\]/g) || []).map(s => s.slice(2, -2).split('|')), i);
       for (const [k, ops] of xs.entries()) { const inp = p.locator('.hueco').nth(k); await inp.locator('input').fill(ops[ops.length - 1].toUpperCase()); await inp.locator('input').press('Enter'); }
@@ -83,6 +96,15 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await boton('Ver la solución'); assert.match(await main(), /Solución del simulador/); assert.equal(await p.locator('table.proto:visible td.no').count(), 0); assert.equal(await p.locator('table.proto:visible td.si').count(), 24); await foto(p, 'msi-rellenar', { fullPage: true });
   });
   await prueba('MSI: rellenar con dos bloques', async () => { await ve('sim-msi'); await boton('Bloques distintos'); await boton('Rellenar la tabla'); await boton('Ver la solución'); assert.match(await main(), /Solución del simulador/); assert.equal(await p.locator('table.proto:visible .no').count(), 0); });
+  await prueba('Enero 2025 P3: la opción oficial es solo «Acierto de escritura»', async () => {
+    await ve('ejercicios'); const t = await p.locator('#r-ene25p3-0 option').allInnerTexts(); assert.ok(t.includes('Acierto de escritura') && !t.some(x => /sin invalidar/.test(x)), t.join());
+    await p.locator('#r-ene25p3-0').selectOption({ label: 'Acierto de escritura' }); await p.locator('#ej-ene25p3').getByRole('button', { name: 'Corregir' }).click(); assert.match(await p.locator('#ej-ene25p3').innerText(), /solución oficial. Lee el aviso/);
+  });
+  await prueba('los ejercicios de directorio traen las reglas y «lw t1» da un mensaje', async () => {
+    for (const id of ['dirpropio', 'jun26c12']) { await ve('ejercicios-' + id); const d = p.locator('#ej-' + id + ' details'); assert.equal(await d.count(), 1, id); await d.locator('summary').click(); assert.equal(await d.locator('.diagrama svg').count(), 2, id); }
+    await foto(p.locator('#ej-jun26c12'), 'reglas-directorio');
+    await ve('sim-directorio'); await p.locator('#dir-ops').fill('P1: lw t1'); assert.match(await p.locator('.error').innerText(), /falta la variable/);
+  });
   await prueba('directorio', async () => {
     await ve('sim-directorio'); await fin();
     const t = (await p.locator('table.proto').nth(1).locator('tbody tr').allInnerTexts()).map(x => x.replace(/\s+/g, ' '));
@@ -113,7 +135,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const casos = { 'E5_4 · 1.1: T&S con invalidación': '280 B', 'E5_4 · 1.2: T&S con actualización': '64.000.452 B', 'E5_4 · 1.3: tres hilos': '140.000.560 B' };
     for (const [c, t] of Object.entries(casos)) { await boton(c); assert.equal(await cifra(), '0 B'); await fin(); assert.equal(await cifra(), t, c); }
     await boton('Junio 2025 · P5 (== 1)'); assert.equal(await p.locator('.error').count(), 0); for (let i = 0; i < 3; i++) await sig(); assert.match(await p.locator('.error').innerText(), /No hay exclusión mutua/); await foto(p, 'cerrojos-famal', { fullPage: true });
-    for (const c of ['E5_4 · 2: T&T&S', 'E5_4 · 1.4: retardo exponencial', 'LL / SC', 'Etiquetas', 'Fetch-and-add correcto']) { await boton(c); await fin(); assert.equal(await p.locator('.error').count(), 0, c); assert.match(await p.locator('.cifras').innerText(), /1\s*hilos dentro/); }
+    for (const c of ['E5_4 · 2: T&T&S', 'E5_4 · 1.4: retardo exponencial', 'LL / SC', 'Etiquetas', 'Fetch-and-add correcto']) { await boton(c); await fin(); assert.equal(await p.locator('.error').count(), 0, c); assert.match(await p.locator('.cifras').innerText(), /1\s*hilo dentro/); }
     await boton('Etiquetas'); await p.getByText('Más parámetros').click(); await p.locator('#c-mismoBloque').check(); await fin(); assert.match(await main(), /adq\+lib/);
     await p.locator('#c-intentos').fill('0'); assert.match(await p.locator('.error').innerText(), /desde 1/);
   });
@@ -147,7 +169,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       msi: () => p.locator('#c-protocolo').selectOption('MESI'), directorio: () => p.locator('#c-nodos').selectOption('5'), trafico: () => p.locator('#c-actualizacion').fill('9'),
       consistencia: () => p.locator('#cons-h1').fill('A = 2'), cerrojos: () => p.locator('#c-hilos').selectOption('4'), barreras: () => p.locator('#c-np').selectOption('4'), ocurre: () => p.locator('#oa-h1').fill('dato = 9;'),
     };
-    for (const [s, f] of Object.entries(edita)) { await ve('sim-' + s); const antes = await p.locator('.casos + p.nota').innerText(); await f(); assert.equal(await p.locator('.casos + p.nota').innerText(), 'Has cambiado el caso.', s); assert.ok(antes.length > 25, s); assert.equal(await p.locator('.casos [aria-pressed=true]').count(), 0, s); }
+    for (const [s, f] of Object.entries(edita)) { await ve('sim-' + s); const antes = await p.locator('.casos + p.nota').innerText(); await f(); assert.match(await p.locator('.casos + p.nota').innerText(), /^Has cambiado el caso/, s); assert.ok(antes.length > 25, s); assert.equal(await p.locator('.casos [aria-pressed=true]').count(), 0, s); }
   });
   await prueba('cambiar de modelo en consistencia actualiza los resultados sin tocar el caso', async () => {
     await ve('sim-consistencia'); await boton('L5_3 · 12: ejemplo 3'); await boton('Enumerar los resultados'); const nota = await p.locator('.casos + p.nota').innerText();
@@ -170,7 +192,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await ve('ejercicios'); const n = await p.locator('.ejer').count(); assert.ok(n >= 18 && n <= 23, String(n));
     const R = await p.evaluate(() => AE.ejercicios05().map(e => ({ id: e.id, r: (e.campos || []).map(c => typeof c.r === 'number' ? String(Math.round(c.r * 1000) / 1000).replace('.', ',') : c.r) })));
     for (const e of R) { const a = p.locator('#ej-' + e.id); for (const [i, v] of e.r.entries()) { const c = p.locator(`#r-${e.id}-${i}`); (await c.evaluate(x => x.tagName)) === 'SELECT' ? await c.selectOption(v) : await c.fill(v); } if (e.r.length) { await a.getByRole('button', { name: 'Corregir' }).click(); assert.equal(await a.locator('.resp .si').count(), e.r.length, e.id); } await a.getByRole('button', { name: 'Ver la solución' }).click(); assert.ok((await a.locator('.sol').innerText()).length > 40, e.id); }
-    if (out) { await p.locator('#ej-e54e1').screenshot({ path: `${out}/ejercicio-cerrojo.png` }); await p.locator('#ej-ene25p5').screenshot({ path: `${out}/ejercicio-p5.png` }); }
+    if (out) { await p.locator('#ej-e54e1').screenshot({ path: `${out}/ejercicio-cerrojo.png` }); await p.locator('#ej-ene25p5').screenshot({ path: `${out}/ejercicio-p5.png` }); await p.locator('#ej-barrera').screenshot({ path: `${out}/ejercicio-barrera.png` }); await p.locator('#ej-dirpropio').screenshot({ path: `${out}/ejercicio-dir.png` }); }
     await p.locator('#r-coh1-0').fill('99'); await p.locator('#ej-coh1').getByRole('button', { name: 'Corregir' }).click(); assert.equal(await p.locator('#ej-coh1 .resp .no').count(), 1);
   });
   await prueba('las respuestas de las soluciones oficiales dudosas remiten al aviso', async () => {
@@ -179,7 +201,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     assert.ok(casos.length >= 6);
     for (const c of casos) { await p.locator(`#r-${c.id}-${c.i}`).selectOption(String(c.v)); await p.locator('#ej-' + c.id).getByRole('button', { name: 'Corregir' }).click(); assert.match(await p.locator('#ej-' + c.id).innerText(), /solución oficial. Lee el aviso/, c.id); assert.ok(c.aviso, c.id); }
   });
-  await prueba('enlace a un ejercicio', async () => { await p.goto(u + '#avisos'); await p.reload(); await p.getByRole('link', { name: 'Ver ejercicio' }).first().click(); await p.waitForSelector('#ej-jun25p5'); assert.ok(await p.locator('#ej-jun25p5').isVisible()); });
+  await prueba('enlace a un ejercicio', async () => { await p.goto(u + '#avisos'); await p.reload(); const n = await p.getByRole('link', { name: 'Ver ejercicio' }).count(); assert.equal(await p.locator('.avisos tbody tr').count(), 10); for (let i = 0; i < n; i++) { await ve('avisos'); await p.getByRole('link', { name: 'Ver ejercicio' }).nth(i).click(); await p.waitForFunction(() => location.hash.startsWith('#ejercicios-') && document.getElementById('ej-' + location.hash.split('-')[1])); } });
   await prueba('test: 15 preguntas, explicación y repetir falladas', async () => { await ve('test'); assert.equal(await p.locator('.preg').count(), 15); await p.locator('.preg').nth(0).locator('input[value="1"]').check(); for (let i = 1; i < 15; i++) await p.locator('.preg').nth(i).locator('input[value="0"]').check(); assert.equal(await p.locator('.expl').count(), 15); await foto(p, 'test-hecho'); await p.getByRole('button', { name: /Repetir las 1/ }).click(); assert.equal(await p.locator('.preg').count(), 1); });
   await prueba('inicio: la muestra avanza y el progreso se guarda', async () => { await ve('inicio'); await boton('Acceso siguiente ▶'); assert.match(await main(), /4 de 5/); const pr = await p.evaluate(() => Object.keys(AE.leer('prog.05', {}))); assert.ok(pr.some(k => k.startsWith('ej-')) && pr.includes('test') && pr.some(k => k.startsWith('teoria-')), pr.join()); });
   await prueba('las flechas del teclado avanzan', async () => { await ve('sim-msi'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); assert.match(await p.locator('.pasos output').innerText(), /2\/9/); });

@@ -170,11 +170,12 @@ test('Cada resultado trae un orden que de verdad lo produce', () => {
 function fuerzaBruta(H, modelo) { // permuta cada hilo según las reglas y entrelaza
   const ordenado = (a, b) => {
     if (modelo === 'sc' || a.k === 'sync' || b.k === 'sync') return true;
+    if (modelo === 'weak' && (a.acq || a.rel || b.acq || b.rel)) return true;
     if (a.k === 'ld' && (b.k === 'ld' ? a.r === b.r : b.src === a.r)) return true;
     if (a.src && b.k === 'ld' && b.r === a.src) return true;
     if (a.x === b.x) return !(a.k === 'st' && b.k === 'ld');
     if (modelo === 'pc') return !(a.k === 'st' && b.k === 'ld') || !!(a.acq || a.rel || b.acq || b.rel);
-    if (modelo === 'weak') return !!(a.acq || a.rel || b.acq || b.rel);
+    if (modelo === 'weak') return false;
     return !!(a.acq || b.rel);
   };
   const perms = h => { const out = []; (function p(hecho, resto) { if (!resto.length) return out.push(hecho); for (const i of resto) if (!resto.some(j => j < i && ordenado(h[j], h[i]))) p([...hecho, i], resto.filter(j => j !== i)); })([], h.map((_, i) => i)); return out; };
@@ -360,10 +361,67 @@ test('Pruebas clásicas del modelo de C11', () => {
   A.deepEqual(MP('relaxed', 'relaxed'), ['00', '01', '10', '11']); A.deepEqual(MP('release', 'acquire'), ['00', '01', '11']);
   const SB = (e, l) => lit([`x.store(1, ${e})\nr1 = y.load(${l})`, `y.store(1, ${e})\nr2 = x.load(${l})`]);
   A.deepEqual(SB('release', 'acquire'), ['00', '01', '10', '11']); A.deepEqual(SB('seq_cst', 'seq_cst'), ['01', '10', '11']);
-  A.deepEqual(lit(['r1 = x.load(relaxed)\ny.store(1, relaxed)', 'r2 = y.load(relaxed)\nx.store(1, relaxed)']), ['00', '01', '10'], 'nada sale del aire');
+  A.deepEqual(lit(['r1 = x.load(relaxed)\ny.store(1, relaxed)', 'r2 = y.load(relaxed)\nx.store(1, relaxed)']), ['00', '01', '10', '11'], 'con relaxed y sin dependencia la escritura puede adelantarse');
   A.deepEqual(lit(['x.store(1, relaxed)\nx.store(2, relaxed)', 'r1 = x.load(relaxed)\nr2 = x.load(relaxed)']), ['00', '01', '02', '11', '12', '22'], 'lecturas coherentes');
   // secuencia de liberación a través de un fetch_add relajado de otro hilo
   A.deepEqual(lit(['x.store(1, relaxed)\ny.store(1, release)', 'y.fetch_add(1, relaxed)', 'r1 = y.load(acquire)\nr2 = x.load(relaxed)']).filter(s => s === '20'), []);
+});
+/* Regresiones de la revisión independiente */
+test('Con relaxed el orden lectura→escritura solo se exige si hay dependencia, acquire o release', () => {
+  const lb = (l, e, s1 = 'y.store(1, E)', s2 = 'x.store(1, E)') => lit([`r1 = x.load(${l})\n${s1.replace('E', e)}`, `r2 = y.load(${l})\n${s2.replace('E', e)}`]);
+  A.ok(lb('relaxed', 'relaxed').includes('11'));
+  A.deepEqual(lb('relaxed', 'relaxed', 'y.store(r1, E)', 'x.store(r2, E)'), ['00'], 'dependencia de datos');
+  A.ok(lb('relaxed', 'relaxed', 'y.store(1, E)', 'x.store(r2, E)').includes('11'), 'con una sola dependencia no se cierra el ciclo');
+  A.ok(!lb('acquire', 'relaxed').includes('11')); A.ok(!lb('relaxed', 'release').includes('11'));
+  const ctrl = O({ atomicas: 'x y', hilos: ['while (x.load(relaxed) != 1) {}\ny.store(1, relaxed)', 'while (y.load(relaxed) != 1) {}\nx.store(1, relaxed)'] });
+  A.ok(ctrl.sinFin, 'dependencia de control: ninguno puede empezar');
+  const si = O({ atomicas: 'x y', hilos: ['if (x.load(relaxed)) y.store(1, relaxed)', 'if (y.load(relaxed)) x.store(1, relaxed)'], despues: 'print x, y' });
+  A.deepEqual(si.salidas.map(s => s.clave), ['0, 0']);
+});
+test('Una rama que nunca se toma no inventa una carrera', () => {
+  const c = e => ({ atomicas: 'listo', hilos: [`dato = 5\nlisto.store(1, ${e})\nextra = 1`, 'while (listo.load(acquire) != 1) {}\nif (dato == 0) extra = 2'], despues: 'print extra' });
+  A.equal(sal(c('release')), '1');
+  A.match(sal(c('relaxed')), /^UB:/);
+  A.match(sal({ atomicas: '', hilos: ['bandera = 1', 'while (bandera != 1) {}'] }), /^UB:bandera/, 'esperar sobre una variable normal es carrera');
+});
+test('Relajado contra el modelo weak cuando cada hilo toca cada variable una vez (dos motores)', () => {
+  let casos = 0;
+  for (let k = 0; k < 600; k++) {
+    let n = 0;
+    const hilos = [0, 1].map(() => {
+      const xs = ['x', 'y', 'z'].sort(() => azar() - 0.5).slice(0, 1 + ent(3)), o = [], c = []; let ult = null;
+      for (const x of xs) {
+        const t = ent(10);
+        if (t < 3) { const v = 1 + ent(2); o.push(`${x}.store(${v}, relaxed)`); c.push(`${x} = ${v}`); }
+        else if (t < 4) { o.push(`${x}.store(1, release)`); c.push(`RELEASE ${x} = 1`); }
+        else if (t < 7) { const r = `r${++n}`; o.push(`${r} = ${x}.load(relaxed)`); c.push(`${r} = ${x}`); ult = r; }
+        else if (t < 8) { const r = `r${++n}`; o.push(`${r} = ${x}.load(acquire)`); c.push(`${r} = ACQUIRE ${x}`); ult = r; }
+        else if (ult) { o.push(`${x}.store(${ult}, relaxed)`); c.push(`${x} = ${ult}`); }
+        else { o.push(`${x}.store(2, relaxed)`); c.push(`${x} = 2`); }
+      }
+      return [o.join('\n'), c.join('\n')];
+    });
+    if (!n) continue;
+    casos++;
+    const a = O({ atomicas: 'x y z', hilos: hilos.map(h => h[0]) }).salidas.map(s => s.valores.join('')).sort();
+    const b = mp.consistencia({ hilos: hilos.map(h => h[1]), modelo: 'rc' }).resultados.map(r => r.valores.join('')).sort();
+    A.deepEqual(a, b, hilos.map(h => h[1]).join('\n---\n'));
+  }
+  A.ok(casos > 400);
+});
+test('En weak, ACQUIRE actúa como SYNC también sobre su propia dirección', () => {
+  const p = ['x = 1\nr1 = ACQUIRE x\nr2 = y', 'y = 1\nr3 = ACQUIRE y\nr4 = x'];
+  const cero = m => C(p, m).some(c => { const v = c.split(','); return v[1] === '0' && v[3] === '0'; });
+  A.ok(!cero('weak')); A.ok(!cero('sc')); A.ok(cero('rc'), 'en release el ACQUIRE puede leer del búfer');
+});
+test('E5_3 ej. 3 como accesos normales de una máquina weak: seis salidas', () => {
+  const r = C(['dato = 1\nx = 1\npaso = 2', 'espera paso == 2\ndato = 2\nespera x == 1\npaso = 3', 'espera paso == 3\nr1 = x\nr2 = paso\nr3 = dato'], 'weak');
+  A.deepEqual(r, ['0,3,0', '0,3,1', '0,3,2', '1,3,0', '1,3,1', '1,3,2']);
+});
+test('Directorio: «lw t1» sin variable da un mensaje, como en espionaje', () => {
+  A.throws(() => mp.directorio({ texto: 'P1: lw t1' }), /falta la variable/);
+  A.throws(() => mp.directorio({ texto: 'P1: lw x\nP2: lw $t2' }), /línea 2: .*falta la variable/);
+  A.doesNotThrow(() => mp.directorio({ texto: 'P1: lw x\nP1: desalojar x' }));
 });
 test('seq_cst sin variables normales da lo mismo que la consistencia secuencial', () => {
   for (let k = 0; k < 500; k++) {

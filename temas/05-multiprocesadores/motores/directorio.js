@@ -8,9 +8,12 @@
   /** «P1: lw t1, a», «P2: sw t2, a», «P2: sw 7, a», «P2: desalojar a» */
   mp.accesosDir = function (texto, nodos) {
     const vars = [];
-    String(texto).split(/[\n;]+/).forEach(l => {
-      const m = l.replace(/(\/\/|#).*$/, '').trim().match(/^P\d+\s*:?\s*\w+\s+(.+)$/);
-      if (m) { const x = m[1].split(/[\s,]+/).filter(Boolean).pop().replace(/^\$/, ''); if (!vars.includes(x)) vars.push(x); }
+    String(texto).split(/[\n;]+/).forEach((l, i) => {
+      const limpia = l.replace(/(\/\/|#).*$/, '').trim(), m = limpia.match(/^P\d+\s*:?\s*\w+\s+(.+)$/);
+      if (!m) return;
+      const partes = m[1].split(/[\s,]+/).filter(Boolean), x = partes[partes.length - 1].replace(/^\$/, '');
+      if (partes.length === 1 && /^\$?[rst]\d+$/i.test(partes[0])) throw new Error(`Accesos, línea ${i + 1}: en «${limpia}» falta la variable. Escribe, por ejemplo, «P1: lw ${partes[0]}, x».`);
+      if (!vars.includes(x)) vars.push(x);
     });
     if (vars.length > 4) throw new Error('Como mucho 4 variables (cada una es un bloque).');
     const ops = mp.accesos(texto, nodos, (vars.length ? vars : ['x']).map((n, i) => ({ n, dir: i * 64, ini: 0 })));

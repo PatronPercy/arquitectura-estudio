@@ -18,8 +18,8 @@
     return { caja: h('label.texto', { for: id }, etiqueta, t), t };
   }
   const poner = (a, texto, min = 3) => { a.t.value = texto; a.t.rows = Math.max(min, texto.split('\n').length); };
-  /* Al tocar cualquier valor, la nota del caso preparado deja de valer */
-  const cambiado = (casos, nota) => { casos.soltar(); nota.textContent = 'Has cambiado el caso.'; };
+  /* «1 actualización», «2 actualizaciones» */
+  const pl = (n, uno, varios) => (n === 1 ? uno : varios);
   /* Lee un formulario sin que un campo que no se ve pueda bloquearlo. ocultos: {id: valor de relleno} */
   function leerSin(P, ocultos) {
     const antes = {};
@@ -87,7 +87,7 @@
     { id: 'reemplazo', t: 'Reemplazo de línea', vars: lin('a 0x0 1', 'b 0x8000 2'), ops: lin('P1: sw 7, a', 'P1: lw t1, b', 'P2: lw t2, a', 'P1: lw t1, a'), nota: 'a y b distan 32 KiB: en correspondencia directa usan la misma línea.' },
   ];
   S.msi = function (el) {
-    const calcula0 = () => { cambiado(casos, nota); calcula(); };
+    const calcula0 = () => { casos.soltar(); calcula(); };
     const vars = area('msi-vars', 'Variables: nombre, dirección y valor inicial', 3, calcula0), ops = area('msi-ops', 'Accesos (puedes editarlos)', 9, calcula0);
     const P = AE.campos([
       { id: 'protocolo', t: 'Protocolo', tipo: 'sel', v: 'MSI', op: [['MSI', 'MSI'], ['MESI', 'MESI'], ['MOESI', 'MOESI']] },
@@ -95,7 +95,7 @@
       { id: 'linea', t: 'Línea (bytes)', tipo: 'num', v: 64, min: 4, max: 4096, mas: true },
       { id: 'cache', t: 'Caché L1 (bytes)', tipo: 'num', v: 32768, min: 4, max: 1048576, mas: true },
     ], () => calcula0());
-    const casos = AE.casos(CASOS_MSI, c => { poner(vars, c.vars, 2); poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); });
+    const casos = AE.casos(CASOS_MSI, c => { poner(vars, c.vars, 2); poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), dgs = h('div.diagramas'), paso = h('div'), relleno = h('div.oculto');
     const pasos = AE.pasos({ nombre: 'Acceso', alCambiar: pinta });
     AE.poner(paso, res, tabla, pasos.caja, relato, dgs);
@@ -136,8 +136,8 @@
       AE.vaciar(tabla, h('div.rueda', h('table.proto', h('thead', h('tr', cab().map(c => h('th', c)))), h('tbody', todo.slice(0, t + 1).map((p, i) => fila(p, i, todo[Math.max(0, i - 1)], i === t && t > 0))))));
       const c = R.cuenta;
       AE.vaciar(res, t < R.pasos.length ? h('p.nota', 'El recuento de fallos y mensajes aparece en el último acceso.') : [
-        AE.cifra(c.fallosLectura + c.fallosEscritura, 'fallos de caché', true), AE.cifra(c.invalidaciones, 'invalidaciones'), AE.cifra(c.escriturasBloque, 'bloques escritos en memoria'),
-        R.protocolo === 'MOESI' ? AE.cifra(c.transferencias, 'transferencias entre cachés') : null, AE.cifra(c.verdadera, 'fallos por compartición verdadera'), AE.cifra(c.falsa, 'por compartición falsa')]);
+        AE.cifra(c.fallosLectura + c.fallosEscritura, pl(c.fallosLectura + c.fallosEscritura, 'fallo de caché', 'fallos de caché'), true), AE.cifra(c.invalidaciones, pl(c.invalidaciones, 'invalidación', 'invalidaciones')), AE.cifra(c.escriturasBloque, pl(c.escriturasBloque, 'bloque escrito en memoria', 'bloques escritos en memoria')),
+        R.protocolo === 'MOESI' ? AE.cifra(c.transferencias, pl(c.transferencias, 'transferencia entre cachés', 'transferencias entre cachés')) : null, AE.cifra(c.verdadera, pl(c.verdadera, 'fallo por compartición verdadera', 'fallos por compartición verdadera')), AE.cifra(c.falsa, 'por compartición falsa')]);
       if (!t) { AE.vaciar(relato, h('p', 'Pulsa Siguiente. Antes de avanzar, di en voz alta el estado de cada caché y el mensaje.')); dCPU.marca([]); dBus.marca([]); return; }
       const p = R.pasos[t - 1];
       AE.vaciar(relato, h('b', p.o.texto), h('ul',
@@ -195,10 +195,10 @@
     { t: 'Dos variables', ops: lin('P1: sw 1, x', 'P2: sw 2, y', 'P1: lw t1, y', 'P2: lw t2, x'), nota: 'Cada variable tiene su propia entrada en el directorio.' },
   ];
   S.directorio = function (el) {
-    const editado = () => { cambiado(casos, nota); calcula(); };
+    const editado = () => { casos.soltar(); calcula(); };
     const ops = area('dir-ops', 'Accesos (puedes editarlos)', 6, editado);
     const P = AE.campos([{ id: 'nodos', t: 'Nodos', tipo: 'sel', v: '4', op: [2, 3, 4, 5, 6].map(n => [String(n), String(n)]) }], editado);
-    const casos = AE.casos(CASOS_DIR, c => { poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); });
+    const casos = AE.casos(CASOS_DIR, c => { poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const dNodo = S.diagrama('Caché de un nodo', mp.diagramaDir.nodo.estados, mp.diagramaDir.nodo.aristas), dDir = S.diagrama('Entrada del directorio', mp.diagramaDir.dir.estados, mp.diagramaDir.dir.aristas);
     const pasos = AE.pasos({ nombre: 'Acceso', alCambiar: pinta });
@@ -221,7 +221,7 @@
         h('div.rueda', h('table.proto', h('thead', h('tr', h('th', 'Acción'), varias && h('th', 'Bloque'), h('th', 'Estado'), h('th', 'Lista de nodos'), h('th', 'Acción del directorio'))),
           h('tbody', h('tr', h('td', 'Inicial'), varias && h('td', 'todos'), h('td', h('span.est', 'U')), h('td', '{}'), h('td', '--')),
             ps.map((p, i) => h('tr' + (i === t - 1 ? '.on' : ''), h('td', p.o.texto), varias && h('td', p.x), h('td', h('span.est', p.dir.estado)), h('td', `{${p.dir.lista.map(q => 'P' + (q + 1)).join(', ')}}`), h('td.ancha', p.dir.acciones.join(' · ') || '--')))))));
-      AE.vaciar(res, t < R.pasos.length ? h('p.nota', 'El total de mensajes aparece en el último acceso.') : [AE.cifra(R.cuenta.mensajes, 'mensajes por la red', true), AE.cifra(R.cuenta.peticiones, 'peticiones de los nodos'), AE.cifra(R.cuenta.ordenes, 'órdenes del directorio'), AE.cifra(R.cuenta.respuestas, 'datos enviados')]);
+      AE.vaciar(res, t < R.pasos.length ? h('p.nota', 'El total de mensajes aparece en el último acceso.') : [AE.cifra(R.cuenta.mensajes, pl(R.cuenta.mensajes, 'mensaje por la red', 'mensajes por la red'), true), AE.cifra(R.cuenta.peticiones, pl(R.cuenta.peticiones, 'petición de los nodos', 'peticiones de los nodos')), AE.cifra(R.cuenta.ordenes, pl(R.cuenta.ordenes, 'orden del directorio', 'órdenes del directorio')), AE.cifra(R.cuenta.respuestas, pl(R.cuenta.respuestas, 'dato enviado', 'datos enviados'))]);
       const p = t ? R.pasos[t - 1] : null;
       AE.vaciar(relato, !p ? h('p', 'Pulsa Siguiente. Di antes qué envía el nodo y qué contesta el directorio.') : [h('b', p.o.texto), h('ul', p.red.map(m => h('li', m + '.')), p.notas.map(n => h('li', n)), !p.red.length && !p.notas.length && h('li', 'Sin mensajes.'))]);
       dNodo.marca(p ? p.trans.filter(x => x.lado === 'nodo') : []); dDir.marca(p ? p.trans.filter(x => x.lado === 'dir') : []);
@@ -248,8 +248,8 @@
       { id: 'invalidacion', t: 'Invalidación (B)', tipo: 'num', v: 1, min: 0, max: 100000 },
       { id: 'fallo', t: 'Fallo de caché (B)', tipo: 'num', v: 4, min: 0, max: 100000 },
       { id: 'copias', t: 'Los consumidores empiezan con copia', tipo: 'si', v: true },
-    ], () => { cambiado(casos, nota); calcula(); });
-    const casos = AE.casos(CASOS_TRAF, c => { P.poner({ patron: c.patron, actualizacion: 4, invalidacion: 1, fallo: 4, copias: true }); nota.textContent = c.nota; calcula(); });
+    ], () => { casos.soltar(); calcula(); });
+    const casos = AE.casos(CASOS_TRAF, c => { P.poner({ patron: c.patron, actualizacion: 4, invalidacion: 1, fallo: 4, copias: true }); nota.textContent = c.nota; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), concl = h('div.panel', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Acceso', alCambiar: pinta });
     let R = null, cfg = null;
@@ -265,7 +265,7 @@
         h('p.nota', 'P escribe y C lee. «nada»: no queda ninguna otra copia que invalidar.'));
       const k = cfg.actualizacion ? (cfg.invalidacion + cfg.fallo) / cfg.actualizacion : Infinity;
       AE.vaciar(concl, t < R.filas.length ? h('p', 'Los totales van creciendo. Antes del final, apuesta por un protocolo.') : [
-        h('p', h('b', R.actualizacion === R.invalidacion ? 'Empate. ' : R.actualizacion < R.invalidacion ? 'Gana la actualización. ' : 'Gana la invalidación. '), `${R.actualizaciones} actualizaciones frente a ${R.invalidaciones} invalidaciones y ${R.fallos} fallos.`),
+        h('p', h('b', R.actualizacion === R.invalidacion ? 'Empate. ' : R.actualizacion < R.invalidacion ? 'Gana la actualización. ' : 'Gana la invalidación. '), `${R.actualizaciones} ${pl(R.actualizaciones, 'actualización', 'actualizaciones')} frente a ${R.invalidaciones} ${pl(R.invalidaciones, 'invalidación', 'invalidaciones')} y ${R.fallos} ${pl(R.fallos, 'fallo', 'fallos')}.`),
         h('p', `Con estos costes, y con un solo consumidor, una ráfaga de k escrituras seguida de una lectura cuesta k × ${f(cfg.actualizacion)} B actualizando y ${f(cfg.invalidacion + cfg.fallo)} B invalidando. El equilibrio está en k = ${f(k, 2)}.`)]);
     }
     AE.poner(vista, res, tabla, pasos.caja, concl);
@@ -287,7 +287,7 @@
     { t: 'L5_3 · 24', h: ['a = 1\nACQUIRE\nb = 1\nRELEASE\nc = 1', 'r1 = c\nSYNC\nr2 = b\nSYNC\nr3 = a'], m: 'rc', nota: 'El hilo 2 observa en orden. ¿Qué puede ver antes que qué?' },
   ];
   S.consistencia = function (el) {
-    const sucio = () => { cambiado(casos, nota); reinicia(); };
+    const sucio = () => { casos.soltar(); reinicia(); };
     const areas = [1, 2, 3].map(i => area('cons-h' + i, `Hilo ${i}${i === 3 ? ' (opcional)' : ''}`, 4, sucio));
     const P = AE.campos([
       { id: 'modelo', t: 'Modelo para ver los órdenes', tipo: 'sel', v: 'sc', op: mp.MODELOS },
@@ -295,7 +295,7 @@
     ], () => {});
     P.el.iniciales.addEventListener('input', sucio);
     P.el.modelo.addEventListener('change', () => { if (R) calcula(); });
-    const casos = AE.casos(CASOS_CONS, c => { areas.forEach((a, i) => poner(a, c.h[i] || '', 4)); P.poner({ iniciales: c.ini || '', modelo: c.m || 'sc' }); nota.textContent = c.nota; reinicia(); });
+    const casos = AE.casos(CASOS_CONS, c => { areas.forEach((a, i) => poner(a, c.h[i] || '', 4)); P.poner({ iniciales: c.ini || '', modelo: c.m || 'sc' }); nota.textContent = c.nota; reinicia(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), lista = h('div'), orden = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const bCalc = h('button.pri', { type: 'button', onclick: calcula }, 'Enumerar los resultados');
     const pasos = AE.pasos({ nombre: 'Operación', alCambiar: pinta });
@@ -368,7 +368,7 @@
     { t: 'E5_4 · 1.1: T&S con invalidación', c: { tipo: 'ts' }, nota: 'Dos hilos y un millón de intentos mientras el primero está dentro. Total: 280 bytes.' },
     { t: 'E5_4 · 1.2: T&S con actualización', c: { tipo: 'ts', protocolo: 'actu' }, nota: 'Cada t&s fallido escribe, y cada escritura manda 64 bytes.' },
     { t: 'E5_4 · 1.3: tres hilos', c: { tipo: 'ts', hilos: '3' }, nota: 'Los dos que esperan se quitan la línea una y otra vez.' },
-    { t: 'E5_4 · 2: T&T&S', c: { tipo: 'tts', hilos: '3' }, nota: 'Esperando con lecturas, la línea se queda compartida. El boletín cobra 4 B a los t&s que fallan; aquí son fallos de 70 B (mira Avisos).' },
+    { t: 'E5_4 · 2: T&T&S', c: { tipo: 'tts', hilos: '3' }, nota: 'Esperando con lecturas, la línea se queda compartida. El boletín cobra 4 B a los t&s que fallan; aquí son fallos de 70 B. Está explicado en el ejercicio de E5_4.' },
     { t: 'E5_4 · 1.4: retardo exponencial', c: { tipo: 'ts', hilos: '3', espera: 'exp', d: 1 }, nota: 'El retardo se dobla tras cada fallo.' },
     { t: 'LL / SC', c: { tipo: 'llsc', hilos: '3' }, nota: 'sc falla sin tráfico si otro escribió desde su ll.' },
     { t: 'Etiquetas', c: { tipo: 'ticket', hilos: '3' }, nota: 'Entran por orden de llegada.' },
@@ -389,8 +389,8 @@
       { id: 'bloque', t: 'Bloque (B)', tipo: 'num', v: 64, min: 0, max: 100000, mas: true },
       { id: 'invalidacion', t: 'Invalidación (B)', tipo: 'num', v: 4, min: 0, max: 100000, mas: true },
       { id: 'actualizacion', t: 'Actualización (B)', tipo: 'num', v: 64, min: 0, max: 100000, mas: true },
-    ], () => { cambiado(casos, nota); calcula(); });
-    const casos = AE.casos(CASOS_CER, c => { P.poner({ ...BASE_L, ...c.c }); nota.textContent = c.nota; calcula(); });
+    ], () => { casos.soltar(); calcula(); });
+    const casos = AE.casos(CASOS_CER, c => { P.poner({ ...BASE_L, ...c.c }); nota.textContent = c.nota; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), hil = h('div.estado-hilos'), tabla = h('div'), codigo = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
     let R = null, c = null;
@@ -412,7 +412,7 @@
       if (!R) return;
       const ev = R.eventos.slice(0, t), u = t ? ev[t - 1] : null;
       AE.vaciar(res, AE.cifra(f(u ? u.total : 0, 0) + ' B', t < R.eventos.length ? 'tráfico hasta aquí' : 'tráfico total', true),
-        t === R.eventos.length ? [AE.cifra(R.maxDentro, 'hilos dentro a la vez, como mucho'), AE.cifra(R.orden.map(p => 'H' + (p + 1)).join(' → '), 'orden de entrada')] : null);
+        t === R.eventos.length ? [AE.cifra(R.maxDentro, pl(R.maxDentro, 'hilo dentro a la vez, como mucho', 'hilos dentro a la vez, como mucho')), AE.cifra(R.orden.map(p => 'H' + (p + 1)).join(' → '), 'orden de entrada')] : null);
       AE.vaciar(hil, Array.from({ length: c.hilos }, (_, p) => h('div' + (u && u.dentro.includes(p) ? '.dentro' : ''), h('b', `H${p + 1}`),
         R.claves.map(k => h('div', `${c.tipo === 'ticket' ? k + ': ' : 'línea: '}${u ? (c.protocolo === 'actu' && u.estados[k][p] === 'S' ? 'válida' : u.estados[k][p]) : 'I'}`)),
         h('span.nota', u && u.dentro.includes(p) ? 'dentro' : ''))));
@@ -456,8 +456,8 @@
       { id: 'plan', t: 'Quién avanza', tipo: 'sel', v: 'turnos', op: [['turnos', 'Por turnos'], ['lento', 'Un hilo lento'], ['azar', 'Al azar'], ['manual', 'A mano']] },
       { id: 'lento', t: 'Hilo lento', tipo: 'num', v: 2, min: 1, max: 4 },
       { id: 'semilla', t: 'Semilla del azar', tipo: 'num', v: 1, min: 0, max: 1000000 },
-    ], () => { cambiado(casos, nota); orden = []; calcula(); });
-    const casos = AE.casos(CASOS_BAR, c => { P.poner({ ...BASE_B, ...c.c }); nota.textContent = c.nota; orden = []; calcula(); });
+    ], () => { casos.soltar(); orden = []; calcula(); });
+    const casos = AE.casos(CASOS_BAR, c => { P.poner({ ...BASE_B, ...c.c }); nota.textContent = c.nota; orden = []; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), hil = h('div.estado-hilos'), codigo = h('div.codigo'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), manual = h('div.fila'), final = h('div', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
     let R = null, c = null, orden = [];
@@ -544,15 +544,15 @@
     { id: 'ene26', t: 'Enero 2026 · C13', ...c13('release', 'acquire'), nota: 'listo, dato y extra son n, x y z. extra se escribe después de publicar.' },
     { id: 'ene26b', t: 'Enero 2026 · C13.2', ...c13('seq_cst', 'seq_cst'), nota: 'Subir a seq_cst no quita la carrera.' },
     { id: 'e531', t: 'E5_3 · ej. 1 corregido', atomicas: 'listo', h: ['dato = 5;\nextra = 8;\nlisto.store(1);', 'while (listo < 1) {}\nprint extra, dato;'], nota: 'Con extra escrita antes de publicar, se imprime 8, 5.' },
-    { id: 'e533', t: 'E5_3 · ej. 3', ...{ atomicas: 'x paso', h: ['dato = 1;\nx.store(1);\npaso.store(2);', 'while (paso.load() != 2) {}\ndato = 2;\nwhile (x.load() != 1) {}\npaso.store(3);', 'while (paso.load() != 3) {}\nprint x, paso, dato;'] }, nota: 'El boletín las trata como relajadas. Sin orden explícito son seq_cst (mira Avisos).' },
+    { id: 'e533', t: 'E5_3 · ej. 3', ...{ atomicas: 'x paso', h: ['dato = 1;\nx.store(1);\npaso.store(2);', 'while (paso.load() != 2) {}\ndato = 2;\nwhile (x.load() != 1) {}\npaso.store(3);', 'while (paso.load() != 3) {}\nprint x, paso, dato;'] }, nota: 'Como C11 son seq_cst: 1, 3, 2. El enunciado habla de una máquina weak, y esa lectura da otra respuesta (mira Avisos).' },
   ];
   S.ocurre = function (el) {
-    const sucio = () => { cambiado(casos, nota); reinicia(); };
+    const sucio = () => { casos.soltar(); reinicia(); };
     const atom = h('input.mono', { id: 'oa-atom', autocomplete: 'off', spellcheck: 'false', oninput: sucio });
     const areas = [1, 2, 3].map(i => area('oa-h' + i, `Hilo ${i}`, 4, sucio));
     const despues = area('oa-join', 'Después de join (opcional)', 2, sucio);
     const ordenes = h('div.hilos');
-    const casos = AE.casos(CASOS_OA, c => { atom.value = c.atomicas; areas.forEach((a, i) => poner(a, c.h[i] || '', 3)); poner(despues, c.despues || '', 2); nota.textContent = c.nota; reinicia(); });
+    const casos = AE.casos(CASOS_OA, c => { atom.value = c.atomicas; areas.forEach((a, i) => poner(a, c.h[i] || '', 3)); poner(despues, c.despues || '', 2); nota.textContent = c.nota; reinicia(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), vista = h('div'), grafo = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), elegir = h('div.fila');
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
     let R = null, ej = 0;
@@ -566,7 +566,7 @@
         try { ss = mp.sentencias(a.t.value, A, i < 3 ? `Hilo ${i + 1}` : 'Después de join'); } catch (e) { return; }
         const filas = [];
         const sel = (obj, tipo, txt) => {
-          const x = h('select', { 'aria-label': `Orden de ${txt}, ${i < 3 ? 'hilo ' + (i + 1) : 'tras join'}`, onchange: () => { obj.o = x.value; const lineas = ss.map(q => mp.formato(q, A)).join('\n'); cambiado(casos, nota); poner(a, lineas, 3); reinicia(); } }, mp.ORDENES[tipo].map(o => h('option', { value: o }, o)));
+          const x = h('select', { 'aria-label': `Orden de ${txt}, ${i < 3 ? 'hilo ' + (i + 1) : 'tras join'}`, onchange: () => { obj.o = x.value; const lineas = ss.map(q => mp.formato(q, A)).join('\n'); casos.soltar(); poner(a, lineas, 3); reinicia(); } }, mp.ORDENES[tipo].map(o => h('option', { value: o }, o)));
           x.value = obj.o; filas.push(h('label', txt, x));
         };
         const op = s => {
@@ -590,7 +590,7 @@
           ss.forEach(s => { if (s.k === 'if') { if (A.has(s.cond.x)) s.cond.o = lec; pon(s.cuerpo); } else pon(s); });
           poner(a, ss.map(q => mp.formato(q, A)).join('\n'), 3);
         });
-        cambiado(casos, nota); reinicia();
+        casos.soltar(); reinicia();
       } catch (e) { AE.vaciar(err, h('div.error', { role: 'alert' }, e.message)); }
     }
     function reinicia() { R = null; selectores(); AE.vaciar(err); vista.classList.add('oculto'); }

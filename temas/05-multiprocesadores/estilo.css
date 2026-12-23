@@ -53,5 +53,6 @@ table.proto td.no input,table.proto td.no select{border-color:var(--mal);backgro
 .avisos thead{display:none}
 .avisos tr{border-bottom:2px solid var(--linea);padding:10px 0}
 .avisos td{border:0;padding:3px 0}
-.avisos td:nth-child(3)::before{content:"Seguridad: ";font-weight:600;color:var(--gris)}
+.avisos td:nth-child(3)::before{content:"En el examen: ";font-weight:600;color:var(--gris)}
+.avisos td:nth-child(4)::before{content:"Seguridad: ";font-weight:600;color:var(--gris)}
 }

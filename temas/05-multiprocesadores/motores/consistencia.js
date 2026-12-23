@@ -59,6 +59,7 @@
   function ordenado(modelo, a, b) {
     if (modelo === 'sc') return true;
     if (a.k === 'sync' || b.k === 'sync') return true;
+    if (modelo === 'weak' && (a.acq || a.rel || b.acq || b.rel)) return true; // cuentan como SYNC, también en su dirección
     const def = o => o.k === 'ld' ? o.r : null, usa = o => o.k === 'st' && o.src ? o.src : null;
     if (def(a) && (def(a) === usa(b) || def(a) === def(b))) return true;
     if (usa(a) && usa(a) === def(b)) return true;
@@ -66,7 +67,7 @@
     const WR = a.k === 'st' && (b.k === 'ld' || b.k === 'wait');
     if (a.x && b.x && a.x === b.x) return !WR;       // misma dirección: en orden, salvo que la lectura salga del búfer
     if (modelo === 'pc') return a.k === 'acq' || a.k === 'rel' || b.k === 'acq' || b.k === 'rel' || !WR;
-    if (modelo === 'weak') return !!(a.acq || a.rel || b.acq || b.rel);
+    if (modelo === 'weak') return false;
     return !!(a.acq || b.rel);
   }
   mp.ordenado = ordenado;

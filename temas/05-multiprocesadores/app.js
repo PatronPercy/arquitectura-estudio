@@ -37,27 +37,18 @@
     const c = h('div'); el.append(c); AE.centrar(el); return AE.sims05[id](c);
   }
 
+  // [dónde, qué pasa, qué contestar, seguridad, ejercicio]
   const AVISOS = [
-    ['L5_5 · 4 y 5', 'La barrera compara con np el valor que devuelve `contador++`. Ese valor va de 0 a np − 1: nadie es el último y todos esperan para siempre. Tiene que ser np − 1.', 'Alta: comprobado ejecutándola', null],
-    ['Junio 2025 · P5', 'El cerrojo que repite mientras `fetch_add(1)` devuelva 1 deja entrar a dos hilos: el segundo intento recibe un 2. Tiene que repetir mientras sea `!= 0`.', 'Alta: comprobado ejecutándolo', 'jun25p5'],
-    ['E5_3 · ej. 3', 'Trata `atomic_store` y `atomic_load` como relajadas. Sin orden explícito son seq_cst: no hay carrera y se imprime 1, 3, 2.', 'Alta', 'e53e3'],
-    ['E5_3 · ej. 2', 'Los SYNC no pueden garantizar r2 = r4 = 1, solo impiden (0, 0). El código carga `z` donde va `x`.', 'Alta: comprobado enumerando todos los órdenes', 'e53e2'],
-    ['E5_3 · ej. 2', 'Para (0, 0) con processor consistency adelanta una lectura sobre otra, y ese modelo solo relaja W→R. La conclusión es correcta por el búfer de escritura.', 'Media', 'e53e2'],
-    ['E5_3 · ej. 1', 'Dice que `while (n < 1)` no lee de forma atómica. En C11 leer un `atomic_int` por su nombre es atómico. La carrera sobre z sí existe.', 'Alta', 'e53e1'],
-    ['Otra versión del boletín de consistencia', 'En el ej. 2 dice que x e y empiezan en 100, pero el código las inicia a 0.', 'Alta', 'e53e2'],
-    ['Boletín antiguo de barreras · ej. 2', 'Dice que se imprime (1, 2). Es (1, 3), como pone E5_5.', 'Alta', 'e55e2'],
-    ['Enero 2025 · P3', 'En el tercer acceso pone «Acierto escritura» como mensaje. Según su diagrama el bus lleva una invalidación.', 'Alta', 'ene25p3'],
-    ['Junio 2026 · C12 y E5_2 (diciembre 2022)', 'La lectura de P3 no tiene acción del directorio. Falta Data value reply.', 'Alta en E5_2, por su propio diagrama. Media en el examen, cuyo diagrama no la dibuja', 'e52dir'],
-    ['Junio 2026 · C12', 'El diagrama de nodos rotula Modificado como «Solo lect» y Compartido como «Lect/Escr». Están cambiados.', 'Alta', 'jun26c12'],
-    ['Junio 2025 · P4 b', 'El incremento de count se queda en seq_cst. Puede ser relaxed, porque join ya sincroniza.', 'Alta: es correcto, pero no es lo más relajado', 'jun25p4b'],
-    ['Enero 2025 · C6', 'Propone acq_rel para test_and_set. Basta acquire, como en enero de 2026.', 'Alta: acq_rel no es un error, solo sobra', 'ene26c12'],
-    ['E5_4 · ej. 2', 'Cobra 4 B a todos los t&s. Con MSI, los que llegan después del primero tienen la copia invalidada y pagan 70 B. El boletín dice que simplifica.', 'Media: es una simplificación declarada', 'e54e2'],
-    ['E5_4 · ej. 1', 'En el apartado 2 aparece «70B» junto al primer t&s del hilo 2. Son 130 B.', 'Alta: es una errata', 'e54e1'],
-    ['L5_4 · 4', 'Dice que el prefijo LOCK de x86 vale para todo lo que toque memoria. El manual de Intel solo lo admite en instrucciones que leen, modifican y escriben.', 'Alta', null],
-    ['L5_4 · 17', 'En el código con LL/SC, `beqz lock` no dice qué registro mira: el del resultado de `sc`.', 'Media: es una simplificación', null],
-    ['L5_3 · 18 y 20', 'Los resultados se llaman r1. Son r2: r1 es el valor que se escribe.', 'Alta', null],
-    ['L5_3 · 20', 'El título es «Consistencia secuencial», pero la explicación habla de las lecturas que no pueden adelantar, que es de processor consistency. El resultado vale en los dos.', 'Media', null],
-    ['L5_1 · 12 y 13', 'Escriben «Non-Uniform Memory Access (UMA)». Es NUMA.', 'Alta', null],
+    ['L5_5 · 4 y 5', 'La barrera compara con np el valor que devuelve `contador++`. Va de 0 a np − 1: nadie es el último y todos esperan.', 'Compara con np − 1. Si te piden analizar el código tal cual: nadie sale.', 'Alta: comprobado ejecutándola', 'barrera'],
+    ['Junio 2025 · P5', 'El cerrojo que repite mientras `fetch_add(1)` devuelva 1 deja entrar a dos hilos: el segundo intento recibe un 2.', 'Como en L5_4 · 7: repite mientras `fetch_add(1) != 0` y libera con `store(0)`.', 'Alta: comprobado ejecutándolo', 'jun25p5'],
+    ['Junio 2025 · P4 b', 'El incremento del contador se queda en seq_cst. Es correcto, pero no es lo más relajado: join ya sincroniza.', '`val2` con release y acquire. `val1` y el incremento de `count`, relaxed.', 'Alta', 'jun25p4b'],
+    ['Enero 2025 · P3', 'En el tercer acceso pone «Acierto escritura» como mensaje. Según su diagrama el bus lleva una invalidación.', 'En el acceso 3 escribe «Invalidación».', 'Alta', 'ene25p3'],
+    ['Enero 2025 · C6', 'Propone acq_rel para test_and_set. No es un error, pero sobra la mitad.', 'test_and_set con acquire, clear con release y test con relaxed, como en enero de 2026.', 'Alta', 'ene26c12'],
+    ['Junio 2026 · C12 y E5_2 (diciembre 2022)', 'La lectura de P3 no tiene acción del directorio. Además, el diagrama de nodos de junio cambia «Solo lect» y «Lect/Escr».', 'Escribe «Respuesta dato» en la lectura de P3. Modificado es lectura y escritura; Compartido, solo lectura.', 'Alta en E5_2 y en las etiquetas. Media en la acción del examen, cuyo diagrama no la dibuja', 'jun26c12'],
+    ['E5_3 · ej. 1', 'Dice que `while (n < 1)` no lee de forma atómica. En C11 leer un `atomic_int` por su nombre es atómico. La carrera sobre z sí existe.', 'Escribe la lectura con `atomic_load` y mueve la escritura de z antes del `atomic_store`.', 'Alta', 'e53e1'],
+    ['E5_3 · ej. 2', 'Los SYNC no pueden garantizar r2 = r4 = 1, solo impiden (0, 0). Para (0, 0) adelanta una lectura sobre otra, y processor consistency solo relaja W→R. El código carga `z` donde va `x`.', 'Pon un SYNC entre la lectura propia y la ajena, y di que nada fuerza (1, 1). Explica el (0, 0) con el búfer de escritura.', 'Alta en los SYNC. Media en la justificación del (0, 0)', 'e53e2'],
+    ['E5_3 · ej. 3', 'Responde que no se puede asegurar nada. Vale para accesos normales en su máquina weak. Según C11 las llamadas sin orden son seq_cst y sale 1, 3, 2.', 'Si dice weak o relajado: no se puede asegurar nada, y escribe la suposición. Si no menciona la máquina o pide secuencial: 1, 3, 2.', 'Media: depende de la lectura', 'ene25p5'],
+    ['L5_3 · 18 y 20', 'Llaman r1 a lo que leen los hilos, que es r2. La 20 titula «secuencial» una explicación de processor consistency.', 'Da los resultados con r2 y r4.', 'Alta en r2. Media en el título', null],
   ];
   const SUPOSICIONES = [
     'MSI: cachés de correspondencia directa y post-escritura. Los estados siguen L5_2 · 4. El nombre «Escribir bloque» y «Abortar acceso a memoria» es el de los exámenes.',
@@ -65,14 +56,14 @@
     'Directorio: un acierto de escritura sobre una copia compartida manda Invalidate. El diagrama del directorio no dibuja esa llegada; aquí invalida las demás copias y pasa a Exclusivo.',
     'Directorio: una copia compartida desalojada se tira sin avisar y el directorio la sigue apuntando.',
     'Consistencia: las escrituras se ven a la vez en todos los demás hilos y cada hilo puede leer antes las suyas. No se modela el caso NUMA sin atomicidad de L5_3 · 10.',
-    'Consistencia: processor es un búfer de escritura en orden. En weak, ACQUIRE y RELEASE cuentan como SYNC. En release se siguen las frases de L5_3 · 23 y 24, no el dibujo simplificado de la 25.',
+    'Consistencia: processor es un búfer de escritura en orden. En weak, ACQUIRE y RELEASE cuentan como SYNC, también sobre su propia dirección. En release se siguen las frases de L5_3 · 23 y 24, no el dibujo simplificado de la 25.',
     'Consistencia: después de un bucle de espera no se adelanta ninguna escritura, pero sí pueden adelantarse lecturas en weak y release.',
     'Cerrojos: los costes son los de E5_4. Con invalidación, un fallo de escritura paga petición, bloque e invalidación. Un sc que falla no genera tráfico.',
-    'Ocurre-antes: reglas de C11 con secuencias de liberación como en L5_5 · 10, orden total para seq_cst y ningún valor que salga de la nada. No hay fences ni compare_exchange.',
+    'Ocurre-antes: reglas de C11 con secuencias de liberación como en L5_5 · 10, orden total para seq_cst. Con relaxed, una escritura se adelanta a una lectura anterior si no depende de ella; con acquire en la lectura o release en la escritura, no. No hay fences ni compare_exchange.',
   ];
   function avisos(el) {
     AE.poner(el, h('h2', 'Cosas del material que conviene revisar'), h('p', 'Han aparecido al recalcular. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
-      h('div.avisos', AE.tabla(['Dónde', 'Qué pasa', 'Seguridad', ''], AVISOS.map(a => [h('b', a[0]), h('span', { html: AE.md(a[1]) }), a[2], a[3] ? h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio') : '']))),
+      h('div.avisos', AE.tabla(['Dónde', 'Qué pasa', 'Qué contestar en el examen', 'Seguridad', ''], AVISOS.map(a => [h('b', a[0]), h('span', { html: AE.md(a[1]) }), h('span', { html: AE.md(a[2]) }), a[3], a[4] ? h('a', { href: '#ejercicios-' + a[4] }, 'Ver ejercicio') : '']))),
       h('h2', { style: 'margin-top:44px' }, 'Suposiciones de los simuladores'), h('ul', SUPOSICIONES.map(x => h('li', { style: 'margin:7px 0;max-width:80ch' }, x))));
   }
   AE.montar({ id: '05', titulo: '05 · Multiprocesadores', color: '#c3a0ff', secciones: [

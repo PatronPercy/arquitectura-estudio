@@ -1,5 +1,5 @@
 /* Ocurre-antes: ejecuciones posibles de un programa pequeño con atómicos de C11/C++.
-   Reglas: ordenado-antes, sincroniza-con (con secuencias de liberación), coherencia por variable,
+   Reglas: ordenado-antes, sincroniza-con (con secuencias de liberación), coherencia por variable, ningún valor que dependa de sí mismo,
    orden total de las seq_cst y carrera de datos sobre variables no atómicas. Sin DOM. */
 (function (g) {
   'use strict';
@@ -111,25 +111,27 @@
     const claves = imprime ? planas.filter(s => s.k === 'print').flatMap(s => s.xs) : registros.flatMap((rs, t) => rs.map(r => registros.some((o, u) => u !== t && o.includes(r)) ? `P${t + 1}.${r}` : r));
     const trazas = (sents, t) => {
       const out = [];
-      (function sigue(i, evs, regs, sal) {
+      // de: suceso que leyó cada registro; ctrl: lecturas de los bucles ya superados. Una escritura no puede adelantarse a ellos.
+      (function sigue(i, evs, regs, sal, de = {}, ctrl = []) {
         if (out.length > 3000) throw new Error('Demasiadas combinaciones. Simplifica el programa.');
         if (i === sents.length) { out.push({ evs, sal: imprime ? sal : registros[t].map(r => regs[r]) }); return; }
         const s = sents[i];
         const ev = (k, x, o, rv, wv, txt) => ({ t, k, x, o: A.has(x) ? o : null, rv, wv, s: i, txt });
         const nom = (x, o) => A.has(x) ? `${x}.load(${o})` : `lee ${x}`;
-        const hoja = (h, evs, sigueCon) => {
-          if (h.k === 'st') { const v = h.src != null ? regs[h.src] : h.v; if (v == null) throw new Error(`«${h.src}» se usa antes de leerlo.`); sigueCon([...evs, ev('W', h.x, h.o, null, v, A.has(h.x) ? `${h.x}.store(${v}, ${h.o})` : `${h.x} = ${v}`)]); }
-          else V[h.x].forEach(v => sigueCon([...evs, ev('U', h.x, h.o, v, v + 1, `${h.x}.fetch_add(1, ${h.o}): ${v}→${v + 1}`)]));
+        const hoja = (h, evs, sigueCon, extra = []) => {
+          const con = e => { e.dep = [...ctrl, ...extra, ...(h.src != null && de[h.src] ? [de[h.src]] : [])]; return e; };
+          if (h.k === 'st') { const v = h.src != null ? regs[h.src] : h.v; if (v == null) throw new Error(`«${h.src}» se usa antes de leerlo.`); sigueCon([...evs, con(ev('W', h.x, h.o, null, v, A.has(h.x) ? `${h.x}.store(${v}, ${h.o})` : `${h.x} = ${v}`))]); }
+          else V[h.x].forEach(v => sigueCon([...evs, con(ev('U', h.x, h.o, v, v + 1, `${h.x}.fetch_add(1, ${h.o}): ${v}→${v + 1}`))]));
         };
-        if (s.k === 'st' || s.k === 'rmw') hoja(s, evs, e => sigue(i + 1, e, regs, sal));
-        else if (s.k === 'ld') V[s.x].forEach(v => sigue(i + 1, [...evs, ev('R', s.x, s.o, v, null, `${s.r} = ${nom(s.x, s.o)} → ${v}`)], { ...regs, [s.r]: v }, sal));
-        else if (s.k === 'wait') V[s.x].forEach(v => { if (CMP[s.op](v, s.v)) sigue(i + 1, [...evs, ev('R', s.x, s.o, v, null, `${nom(s.x, s.o)} → ${v} (sale del while)`)], regs, sal); });
+        if (s.k === 'st' || s.k === 'rmw') hoja(s, evs, e => sigue(i + 1, e, regs, sal, de, ctrl));
+        else if (s.k === 'ld') V[s.x].forEach(v => { const r = ev('R', s.x, s.o, v, null, `${s.r} = ${nom(s.x, s.o)} → ${v}`); sigue(i + 1, [...evs, r], { ...regs, [s.r]: v }, sal, { ...de, [s.r]: r }, ctrl); });
+        else if (s.k === 'wait') V[s.x].forEach(v => { if (!CMP[s.op](v, s.v)) return; const r = ev('R', s.x, s.o, v, null, `${nom(s.x, s.o)} → ${v} (sale del while)`); sigue(i + 1, [...evs, r], regs, sal, de, [...ctrl, r]); });
         else if (s.k === 'if') V[s.cond.x].forEach(v => {
-          const e = [...evs, ev('R', s.cond.x, s.cond.o, v, null, `if: ${nom(s.cond.x, s.cond.o)} → ${v}`)];
-          if (CMP[s.cond.op](v, s.cond.v)) hoja(s.cuerpo, e, e2 => sigue(i + 1, e2, regs, sal)); else sigue(i + 1, e, regs, sal);
+          const r = ev('R', s.cond.x, s.cond.o, v, null, `if: ${nom(s.cond.x, s.cond.o)} → ${v}`), e = [...evs, r];
+          if (CMP[s.cond.op](v, s.cond.v)) hoja(s.cuerpo, e, e2 => sigue(i + 1, e2, regs, sal, de, ctrl), [r]); else sigue(i + 1, e, regs, sal, de, ctrl);
         });
         else (function item(k, e, vals) {
-          if (k === s.xs.length) return sigue(i + 1, e, regs, [...sal, ...vals]);
+          if (k === s.xs.length) return sigue(i + 1, e, regs, [...sal, ...vals], de, ctrl);
           const x = s.xs[k], o = A.has(x) ? 'seq_cst' : null;
           V[x].forEach(v => item(k + 1, [...e, ev('R', x, o, v, null, `print: ${x} → ${v}`)], [...vals, v]));
         })(0, evs, []);
@@ -205,7 +207,8 @@
         }
         // nada sale del aire
         const causal = Array.from({ length: n }, () => new Uint8Array(n));
-        for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (sb(a, b)) causal[a][b] = 1;
+        const lee = e => e.k === 'R' || e.k === 'U', escribe = e => e.k === 'W' || e.k === 'U';
+        for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (sb(a, b) && lee(E[a]) && escribe(E[b]) && ((E[b].dep || []).includes(E[a]) || (E[a].o && ACQ(E[a].o)) || (E[b].o && REL(E[b].o)))) causal[a][b] = 1;
         lect.forEach(r => { causal[rf[r]][r] = 1; });
         cierra(causal);
         for (let a = 0; a < n; a++) if (causal[a][a]) return;
@@ -227,6 +230,13 @@
           cierra(R);
           for (const a of sc) if (R[a][a]) return;
         }
+        // una lectura normal ve la última escritura que ocurre antes, o una que compite con ella (y entonces hay carrera)
+        for (const r of lect) {
+          if (A.has(E[r].x)) continue;
+          const w = rf[r];
+          if (hb[r][w]) return;
+          if (hb[w][r]) for (let q = 0; q < n; q++) if (q !== w && esW(E[q]) && E[q].x === E[r].x && hb[w][q] && hb[q][r]) return;
+        }
         // carreras de datos
         const malas = [];
         for (let a = vars.length; a < n; a++) for (let b = a + 1; b < n; b++) if (E[a].x === E[b].x && !A.has(E[a].x) && E[a].t !== E[b].t && (esW(E[a]) || esW(E[b])) && !hb[a][b] && !hb[b][a]) malas.push([a, b]);
@@ -238,13 +248,6 @@
           }
           if (!ejecCarrera) ejecCarrera = foto();
           return;
-        }
-        // sin carrera: cada lectura normal ve la última escritura que ocurre antes
-        for (const r of lect) {
-          if (A.has(E[r].x)) continue;
-          const w = rf[r];
-          if (!hb[w][r]) return;
-          for (let q = 0; q < n; q++) if (q !== w && esW(E[q]) && E[q].x === E[r].x && hb[w][q] && hb[q][r]) return;
         }
         const clave = sal.join(', ');
         if (!salidas.has(clave)) salidas.set(clave, { clave, valores: sal.slice(), ejec: foto() });
