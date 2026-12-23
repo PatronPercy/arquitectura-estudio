@@ -16,6 +16,13 @@
   const error = e => { if (!(e instanceof Error) || e instanceof TypeError) console.error(e); return h('div.error', { role: 'alert' }, e.message); };
   const sub = t => h('h3', { style: 'margin:34px 0 8px' }, t);
   const pendiente = t => h('p.nota', t || 'El resultado aparece en el último paso. Con ⏭ vas directamente al final.');
+  /** Repinta sin perder el foco del teclado: vuelve al botón que ocupa el mismo sitio */
+  const conFoco = S.conFoco = (cont, pinta) => {
+    const bs = () => [...cont.querySelectorAll('button, summary')], i = bs().indexOf(document.activeElement);
+    pinta();
+    const b = i >= 0 && bs()[i];
+    if (b) b.focus({ preventScroll: true });
+  };
   /* los vectores se separan con espacios; la coma queda para los decimales */
   const vector = t => String(t).trim().split(/[\s;]+/).filter(Boolean).map(x => { const v = AE.num(x); if (!Number.isFinite(v)) throw new Error(`«${x}» no es un número. Separa los elementos con espacios.`); return v; });
 
@@ -45,12 +52,13 @@
       X.poner({ tb: 4, mezcla: false, ...c.c });
       nota.textContent = c.nota;
       montar(c);
-    });
+    }, () => nota);
+    const descarte = h('div', { 'aria-live': 'polite' });
     const nota = h('p.nota'), err = h('div'), resumen = h('div.cifras'), zonaDiscos = h('div.rueda', { tabindex: '0', role: 'region', 'aria-label': 'Contenido de los discos' });
     const relato = h('div.panel.relato', { 'aria-live': 'polite' }), cifrasOp = h('div.cifras'), combos = h('div'), cuerpo = h('div');
-    const oOp = h('select', { id: 'raid-op', onchange: () => { sugiere(); preparar(); } }, [['leer', 'Leer un bloque'], ['escribir', 'Escribir un bloque'], ['reconstruir', 'Sustituir y reconstruir los discos rotos']].map(([v, t]) => h('option', { value: v }, t)));
-    const oB = h('input.corto', { id: 'raid-bloque', inputmode: 'numeric', value: '1', autocomplete: 'off', oninput: () => { sugiere(); preparar(); } });
-    const oV = h('input.mono', { id: 'raid-valor', value: '255', autocomplete: 'off', oninput: preparar });
+    const oOp = h('select', { id: 'raid-op', onchange: () => { casos.soltar(); sugiere(); preparar(); } }, [['leer', 'Leer un bloque'], ['escribir', 'Escribir un bloque'], ['reconstruir', 'Sustituir y reconstruir los discos rotos']].map(([v, t]) => h('option', { value: v }, t)));
+    const oB = h('input.corto', { id: 'raid-bloque', inputmode: 'numeric', value: '1', autocomplete: 'off', oninput: () => { casos.soltar(); sugiere(); preparar(); } });
+    const oV = h('input.mono', { id: 'raid-valor', value: '255', autocomplete: 'off', oninput: () => { casos.soltar(); preparar(); } });
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
 
     function sugiere() {
@@ -66,8 +74,12 @@
       if (P.tipo === 'reconstruir') fallos = [];
       P = null;
     }
+    /* una escritura o una reconstrucción empezada y sin acabar */
+    const aMedias = () => !!P && P.tipo !== 'leer' && pasos.t > 0 && pasos.t < pasos.max;
+    const avisaDescarte = () => AE.vaciar(descarte, h('div.aviso', h('b', 'Operación descartada. '), 'No había terminado: los discos se quedan como estaban antes de empezarla.'));
     function preparar() {
       if (!L) return;
+      const medias = aMedias();
       consolidar();
       try {
         const tipo = oOp.value, b = AE.num(oB.value);
@@ -80,13 +92,18 @@
         AE.vaciar(err); oOp.disabled = false;
         pasos.fijar(P.pasos.length, 0);
       } catch (e) { P = null; AE.vaciar(err, error(e)); pasos.fijar(0, 0); pinta(0); }
+      if (medias) avisaDescarte();
     }
     function alternar(d) {
-      consolidar(); P = null;
-      if (!fallos.includes(d)) { fallos = [...fallos, d].sort((a, b) => a - b); est = R.romper(est, [d]); }
+      if (fallos.includes(d)) return;
+      const medias = aMedias();
+      casos.soltar(); consolidar(); P = null;
+      fallos = [...fallos, d].sort((a, b) => a - b); est = R.romper(est, [d]);
       preparar();
+      if (medias) avisaDescarte();
     }
     function montar(caso) {
+      AE.vaciar(descarte);
       try {
         const v = X.leer();
         cfg = { nivel: v.nivel, n: v.n, bloques: R.leeValores(v.bloques), mezcla: v.mezcla };
@@ -111,6 +128,7 @@
     }
     function pinta(t) {
       if (!L) return;
+      if (t > 0) AE.vaciar(descarte);
       const v = estadoEn(t), paso = P && t > 0 ? P.pasos[t - 1] : null, acabada = P && t >= P.pasos.length;
       const rotos = P && P.tipo === 'reconstruir' && acabada ? [] : fallos;
       const lee = new Set(), esc = new Set();
@@ -119,17 +137,17 @@
         if (paso.tipo === 'escribir') esc.add(paso.d + ':' + paso.r);
         if (paso.tipo === 'reconstruir') { esc.add(paso.d + ':' + paso.r); paso.leer.forEach(x => lee.add(x + ':' + paso.r)); }
       }
-      AE.vaciar(zonaDiscos, h('div.discos', Array.from({ length: L.n }, (_, d) => {
+      conFoco(zonaDiscos, () => AE.vaciar(zonaDiscos, h('div.discos', Array.from({ length: L.n }, (_, d) => {
         const roto = rotos.includes(d), fuera = !roto && !R.disponible(L, rotos, d);
         const grupo = L.k === '10' ? `Pareja ${Math.floor(d / 2) + 1}` : L.k === '01' ? `Grupo ${d < L.n / 2 ? 'A' : 'B'}` : L.k === '4' || L.k === '3' ? (d === L.n - 1 ? 'Paridad' : 'Datos') : '';
         return h('div.disco' + (roto ? '.roto' : ''), h('header', h('span', `Disco ${d + 1}`), h('small', roto ? 'Roto' : fuera ? 'Grupo fuera de servicio' : grupo),
-          h('button.mini', { type: 'button', disabled: roto, 'aria-label': `Romper el disco ${d + 1}`, onclick: () => alternar(d) }, 'Romper')),
+          h('button.mini', { type: 'button', 'aria-disabled': roto ? 'true' : null, 'aria-label': `Romper el disco ${d + 1}`, onclick: () => alternar(d) }, 'Romper')),
           Array.from({ length: L.filas }, (_, r) => {
             const c = L.mapa[d][r], val = v[d][r], k = d + ':' + r;
             return h(`div.bq${c.t === 'D' ? '' : '.' + c.t}${val == null ? '.roto' : ''}${fuera ? '.fuera' : ''}${lee.has(k) ? '.lee' : ''}${esc.has(k) ? '.esc' : ''}`,
               h('b', R.nombreCelda(L, d, r)), h('span', val == null ? '✕' : String(val)), h('code', val == null ? 'sin datos' : R.bin(val)));
           }));
-      })));
+      }))));
       /* resumen del conjunto */
       const cap = R.capacidad(L), tol = R.tolerancia(L), huecos = R.perdidos(v, rotos), vivo = !huecos && R.sobrevive(L, rotos);
       AE.vaciar(resumen,
@@ -148,7 +166,7 @@
         AE.cifra(P.R + P.W, 'operaciones de disco', true), AE.cifra(P.R, 'lecturas'), AE.cifra(P.W, 'escrituras'),
         P.tipo === 'leer' && AE.cifra(P.ok ? P.valores.join(' ') : 'Perdido', 'valor leído'),
         P.tipo === 'reconstruir' && AE.cifra(P.perdidos || 0, 'bloques sin recuperar')]);
-      pintaCombos(rotos);
+      conFoco(combos, () => pintaCombos(rotos));
     }
     function pintaCombos(rotos) {
       const todos = R.combinaciones(L), clave = x => x.join(',');
@@ -161,8 +179,8 @@
 
     AE.poner(cuerpo, resumen,
       h('div.campos', h('label', { for: 'raid-op' }, 'Operación', oOp), h('label', { for: 'raid-bloque' }, 'Bloque (en RAID 3, franja)', oB), h('label', { for: 'raid-valor' }, 'Valor nuevo, si se escribe', oV)),
-      h('div.fila', h('p.nota', { style: 'margin:0' }, 'Pulsa «Romper» sobre un disco. Un disco roto pierde su contenido.'), h('button.mini', { type: 'button', onclick: () => montar() }, 'Reiniciar los discos')),
-      h('div', zonaDiscos, pasos.caja, relato), cifrasOp,
+      h('div.fila', h('p.nota', { style: 'margin:0' }, 'Pulsa «Romper» sobre un disco. Un disco roto pierde su contenido.'), h('button.mini', { type: 'button', onclick: () => { casos.soltar(); montar(); } }, 'Reiniciar los discos')),
+      descarte, h('div', zonaDiscos, pasos.caja, relato), cifrasOp,
       sub('Qué combinaciones de fallos se sobreviven'), h('p.nota', 'Se prueban todas, una por una.'), combos);
     AE.poner(el, h('h2', 'RAID: reparto, paridad y fallos'), h('p', 'Cada bloque es un byte, así que la paridad se comprueba a mano bit a bit. Cambia el nivel, rompe discos y sigue cada operación.'),
       casos.caja, nota, X.caja, err, cuerpo,
@@ -179,19 +197,19 @@
       { id: 'tb', t: 'Búsqueda por pista (ms)', tipo: 'num', v: 0.01, min: 0, max: 100, paso: .001 },
       { id: 'de', t: 'Pista donde está la cabeza', tipo: 'num', v: 100, min: 0, max: 1e7 },
       { id: 'a', t: 'Pista que se quiere', tipo: 'num', v: 400, min: 0, max: 1e7 },
-      { id: 'k', t: 'Sectores a transferir', tipo: 'num', v: 8, min: 1, max: 1e7 },
+      { id: 'k', t: 'Sectores a transferir', tipo: 'num', v: 1, min: 1, max: 1e7 },
       { id: 'sector', t: 'Bytes por sector', tipo: 'num', v: 512, min: 1, max: 1e6, mas: true },
       { id: 'pistas', t: 'Pistas por superficie', tipo: 'num', v: 1000, min: 2, max: 1e7, mas: true },
       { id: 'sup', t: 'Superficies (una cabeza en cada una)', tipo: 'num', v: 4, min: 1, max: 40, mas: true },
     ].map(d => ({ ...d, pre: 'dis-' })), () => { casos.soltar(); calcula(); });
     const CASOS = [
-      { t: 'Un sector lejos', c: { de: 100, a: 400, k: 8 } },
+      { t: 'Un sector lejos', c: { de: 100, a: 400, k: 1 } },
       { t: 'En la misma pista', c: { de: 400, a: 400, k: 1 }, nota: 'n = 0: solo quedan latencia y transferencia.' },
-      { t: 'De un extremo a otro', c: { de: 0, a: 999, k: 8 } },
+      { t: 'De un extremo a otro', c: { de: 999, a: 0, k: 1 } },
       { t: 'Fichero grande', c: { de: 100, a: 101, k: 2048 }, nota: 'Ocupa varias pistas: pesa la transferencia.' },
-      { t: 'Gira más deprisa', c: { rpm: 15000, de: 100, a: 400, k: 8 }, nota: 'Baja la latencia y la transferencia. La búsqueda no cambia.' },
+      { t: 'Gira más deprisa', c: { rpm: 15000, de: 100, a: 400, k: 1 }, nota: 'Baja la latencia y la transferencia. La búsqueda no cambia.' },
     ];
-    const casos = AE.casos(CASOS, c => { X.poner({ rpm: 7200, spt: 500, tb: 0.01, sector: 512, pistas: 1000, sup: 4, ...c.c }); nota.textContent = c.nota || ''; calcula(); });
+    const casos = AE.casos(CASOS, c => { X.poner({ rpm: 7200, spt: 500, tb: 0.01, sector: 512, pistas: 1000, sup: 4, ...c.c }); nota.textContent = c.nota || ''; calcula(); }, () => nota);
     const nota = h('p.nota'), err = h('div'), dibujo = h('div'), barra = h('div'), res = h('div.cifras'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), comp = h('div'), tabla = h('div'), cuerpo = h('div');
     let v = null, r = null;
     const pasos = AE.pasos({ nombre: 'Fase', alCambiar: pinta });
@@ -199,12 +217,13 @@
       { id: 'kb', t: 'Datos a leer (KB de 1000 bytes)', tipo: 'num', v: 1000, min: 0.001, max: 1e9, paso: .001 },
       { id: 'por', t: 'Sectores por acceso aleatorio', tipo: 'num', v: 1, min: 1, max: 1e6 },
       { id: 'medio', t: 'Pistas medias de cada búsqueda aleatoria', tipo: 'num', v: 333, min: 0, max: 1e7 },
-    ].map(d => ({ ...d, pre: 'dis2-' })), compara);
+    ].map(d => ({ ...d, pre: 'dis2-' })), () => { casos.soltar(); compara(); });
 
     function calcula() {
       try {
         v = X.leer();
         if (v.de >= v.pistas || v.a >= v.pistas) throw new Error(`Las pistas van de 0 a ${f(v.pistas - 1, 0)}.`);
+        D.cabe({ pistas: v.pistas, spt: v.spt, desde: v.a, sectores: v.k });
         r = D.acceso({ rpm: v.rpm, spt: v.spt, tb: v.tb, n: Math.abs(v.a - v.de), sectores: v.k });
         AE.vaciar(err); cuerpo.classList.remove('oculto'); pasos.fijar(3, 0); compara();
       } catch (e) { r = null; AE.vaciar(err, error(e)); cuerpo.classList.add('oculto'); }
@@ -261,17 +280,20 @@
       if (!r) return;
       try {
         const y = Y.leer(), bytes = y.kb * 1000;
+        AE.vaciar(tabla, AE.tabla(['Dispositivo', 'Lectura secuencial', 'IOPS de 4 KB', 'Latencia', `Secuencial: ${f(y.kb, 0)} KB`, 'Aleatorio, a trozos de 4 KB'],
+          D.TABLA.map(x => { const t = D.porTabla(x, bytes); const d = z => { const [n, u] = E.duracion(z); return `${f(n, 2)} ${u}`; }; return [h('b', x.t), `${f(x.mbs, 0)} MB/s`, f(x.iops, 0), x.lat, d(t.secuencial), d(t.aleatorio)]; }), { num: [1, 2, 4, 5] }));
+        D.cabe({ pistas: v.pistas, spt: v.spt, desde: v.a, sectores: Math.ceil(bytes / v.sector), busqueda: y.medio });
+        D.cabe({ pistas: v.pistas, spt: v.spt, desde: 0, sectores: y.por });
         const c = D.compara({ rpm: v.rpm, spt: v.spt, tb: v.tb, sector: v.sector, n: Math.abs(v.a - v.de), bytes, porAcceso: y.por, nMedio: y.medio });
         AE.vaciar(comp, h('div.cifras', AE.cifra(f(c.secuencial, 2) + ' ms', `secuencial: un acceso de ${f(c.sectores, 0)} sectores`), AE.cifra(f(c.aleatorio, 1) + ' ms', `aleatorio: ${f(c.accesos, 0)} accesos`), AE.cifra(f(c.veces, 1) + ' veces', 'más lento el aleatorio', true)),
           h('p.nota', `Cada acceso aleatorio: ${f(c.detalleUno.busqueda, 3)} + ${f(c.detalleUno.latencia, 3)} + ${f(c.detalleUno.transferencia, 4)} = ${f(c.detalleUno.total, 3)} ms, unas ${f(c.iops, 0)} operaciones por segundo.`));
-        AE.vaciar(tabla, AE.tabla(['Dispositivo', 'Lectura secuencial', 'IOPS de 4 KB', 'Latencia', `Secuencial: ${f(y.kb, 0)} KB`, 'Aleatorio, a trozos de 4 KB'],
-          D.TABLA.map(x => { const t = D.porTabla(x, bytes); const d = z => { const [n, u] = E.duracion(z); return `${f(n, 2)} ${u}`; }; return [h('b', x.t), `${f(x.mbs, 0)} MB/s`, f(x.iops, 0), x.lat, d(t.secuencial), d(t.aleatorio)]; }), { num: [1, 2, 4, 5] }));
-      } catch (e) { AE.vaciar(comp, error(e)); AE.vaciar(tabla); }
+      } catch (e) { AE.vaciar(comp, error(e)); }
     }
     AE.poner(cuerpo, h('div', dibujo, pasos.caja, barra, relato), res,
       sub('Secuencial frente a aleatorio'), h('p', 'Los mismos datos, leídos de un tirón o sector a sector. Usa el disco de arriba.'), Y.caja, comp,
       sub('Comparación con un SSD'), h('p.nota', 'Las cifras de cada dispositivo son las de la tabla de L6_2 · 17. El tiempo es datos / ancho de banda, o accesos / IOPS.'), tabla);
-    AE.poner(el, h('h2', 'Disco magnético y tiempo de acceso'), h('p', 'Tacceso = n · Tbúsqueda + Tlatencia + Ttransferencia (L6_2 · 11). Mueve la cabeza, espera al sector y léelo.'), casos.caja, nota, X.caja, err, cuerpo);
+    AE.poner(el, h('h2', 'Disco magnético y tiempo de acceso'), h('p', 'Tacceso = n · Tbúsqueda + Tlatencia + Ttransferencia (L6_2 · 11). Mueve la cabeza, espera al sector y léelo.'),
+      h('p.nota', 'Una lectura larga usa aquí una sola superficie y sigue por las pistas de número mayor.'), casos.caja, nota, X.caja, err, cuerpo);
     casos.elegir(0);
     return () => pasos.limpiar();
   };
@@ -467,8 +489,8 @@
       AE.vaciar(salida, t < Q.total ? null : [h('h3', { style: 'margin:18px 0 8px' }, 'Resultado C = A × B'), AE.tabla(['', ...Q.C[0].map((_, j) => 'col. ' + (j + 1))], Q.C.map((r, i) => [`fila ${i + 1}`, ...r.map(x => f(x))]), { num: Q.C[0].map((_, j) => j + 1) })]);
     }
     AE.poner(cuerpo, h('div', vista, pasos.caja, relato), res, salida);
-    AE.poner(el, h('h2', 'Array sistólico: cómo multiplica una TPU'), h('p', 'Los datos pasan de celda en celda sin volver a memoria. Cada celda hace una multiplicación y una suma por ciclo (L6_1 · 20 y 55).'),
-      h('p.nota', 'Es un modelo didáctico. Las diapositivas no detallan cómo está organizado el array de una TPU real. Filas separadas por saltos de línea o punto y coma; números, por espacios o comas; decimales, con punto.'),
+    AE.poner(el, h('h2', 'Array sistólico: multiplicar matrices celda a celda'), h('p', 'Los datos pasan de celda en celda sin volver a memoria. Cada celda hace una multiplicación y una suma por ciclo (L6_1 · 20 y 55).'),
+      h('p.nota', 'Es un modelo didáctico: aquí cada celda guarda su suma, y hay otras organizaciones. Las diapositivas no detallan la de una TPU. Filas separadas por saltos de línea o punto y coma; números, por espacios; decimales, con punto.'),
       casos.caja, h('div.campos', h('label', { for: 'mat-a' }, 'Matriz A', tA), h('label', { for: 'mat-b' }, 'Matriz B', tB)), err, cuerpo);
     casos.elegir(0);
     return () => pasos.limpiar();
@@ -485,7 +507,7 @@
     function pinta(t) {
       desc.textContent = caso.desc;
       AE.vaciar(reqs, caso.req.map((x, i) => h('li' + (i < t ? '' : '.tapado'), h('b', NOMBRES[i]), i < t ? x : '…')));
-      AE.vaciar(ops, Object.entries(K.OPCIONES).map(([k, o]) => h('button' + (elegido === k ? (caso.bien.includes(k) ? '.si' : '.no') : ''), { type: 'button', 'aria-pressed': null, onclick: () => { elegido = k; if (K.corrige(caso, k).bien) vistos.add(caso.id); pinta(pasos.t); } }, o[0])));
+      conFoco(ops, () => AE.vaciar(ops, Object.entries(K.OPCIONES).map(([k, o]) => h('button' + (elegido === k ? (caso.bien.includes(k) ? '.si' : '.no') : ''), { type: 'button', onclick: () => { elegido = k; if (K.corrige(caso, k).bien) vistos.add(caso.id); pinta(pasos.t); } }, o[0]))));
       if (!elegido) AE.vaciar(fb, h('p.nota', t < caso.req.length ? 'Descubre los requisitos de uno en uno. Puedes elegir cuando creas saberlo.' : 'Ya están los cuatro requisitos. Elige.'));
       else {
         const q = K.corrige(caso, elegido), o = K.OPCIONES[elegido];
@@ -505,32 +527,29 @@
   S.energia = el => {
     const FILAS = [['CPU', 'CPU', 'AMD EPYC 9654', 360], ['GPU', 'GPU', 'NVIDIA B200', 1000], ['TPU', 'TPU / NPU', 'TPU v6e', 350], ['NPU', 'TPU / NPU', 'Hailo-8', 2.5]];
     const X = AE.campos([
-      { id: 'inf', t: 'Inferencias (millones)', tipo: 'num', v: 1000, min: 1e-6, max: 1e9, paso: .001 },
-      { id: 'gop', t: 'Operaciones por inferencia (miles de millones)', tipo: 'num', v: 36, min: 1e-6, max: 1e9, paso: .001 },
+      { id: 'ops', t: 'Operaciones de la carga (× 10¹⁸)', tipo: 'num', v: 36, min: 1e-6, max: 1e12, paso: .001 },
       { id: 'precio', t: 'Precio de la energía (€/kWh)', tipo: 'num', v: 0.2, min: 0, max: 100, paso: .001 },
-      { id: 'punto', t: 'Dentro del intervalo de TOPS/W', tipo: 'sel', v: 'medio', op: [['min', 'El valor más bajo'], ['medio', 'El punto medio'], ['max', 'El valor más alto']] },
-      { id: 'wh', t: 'Batería (Wh)', tipo: 'num', v: 50, min: .001, max: 1e6, paso: .001, mas: true },
-    ].map(d => ({ ...d, pre: 'ene-' })), () => { if (X.el.punto.value !== ultimo) rellena(); calcula(); });
-    let ultimo = 'medio';
-    const inp = FILAS.map(([n, , , w]) => ({ tw: h('input.corto', { inputmode: 'decimal', 'aria-label': `TOPS por vatio de ${n}`, oninput: calcula }), w: h('input.corto', { inputmode: 'decimal', value: String(w).replace('.', ','), 'aria-label': `Vatios de ${n}`, oninput: calcula }), u: h('input.corto', { inputmode: 'numeric', value: '1', 'aria-label': `Unidades de ${n}`, oninput: calcula }) }));
-    const rellena = () => { ultimo = X.el.punto.value; FILAS.forEach(([, clase], i) => { inp[i].tw.value = String(Math.round(E.punto(E.TOPSW[clase], ultimo) * 1000) / 1000).replace('.', ','); }); };
+    ].map(d => ({ ...d, pre: 'ene-' })), calcula);
+    const caja = (v, t) => h('input.corto', { inputmode: 'decimal', value: String(v).replace('.', ','), 'aria-label': t, oninput: calcula });
+    const inp = FILAS.map(([n, clase, , w]) => ({ a: caja(E.TOPSW[clase][0], `TOPS por vatio mínimo de ${n}`), b: caja(E.TOPSW[clase][1], `TOPS por vatio máximo de ${n}`), w: caja(w, `Vatios de ${n}`) }));
     const out = h('div');
+    const tramo = ([a, b], g) => a === b ? g(a) : `${g(a)} a ${g(b)}`;
+    const dur = z => { const [n, u] = E.duracion(z); return `${f(n, 2)} ${u}`; };
     function calcula() {
       try {
-        const v = X.leer(), ops = v.inf * 1e6 * v.gop * 1e9;
-        const q = FILAS.map(([n], i) => { const tw = AE.num(inp[i].tw.value), w = AE.num(inp[i].w.value), u = AE.num(inp[i].u.value); if (![tw, w, u].every(x => x > 0)) throw new Error(`Revisa la fila de ${n}: los tres valores tienen que ser mayores que 0.`); return { n, tw, ...E.estima({ ops, tw, w, unidades: u, precio: v.precio }) }; });
-        const max = Math.max(...q.map(x => x.julios)), mejores = k => { const min = Math.min(...q.map(x => x[k])); return q.filter(x => x[k] <= min * (1 + 1e-9)).map(x => x.n).join(' y '); };
-        const [mant, exp] = ops.toExponential(2).split('e'), grande = `${f(Number(mant), 2)}·10${String(Number(exp)).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).replace('-', '⁻')}`;
-        const dur = z => { const [n, u] = E.duracion(z); return `${f(n, 2)} ${u}`; };
-        AE.vaciar(out, h('div.cifras', AE.cifra(mejores('julios'), 'gasta menos energía', true), AE.cifra(mejores('segundos'), 'acaba antes'), AE.cifra(grande, 'operaciones en total')),
-          AE.tabla(['', 'TOPS', 'Tiempo', 'Energía (kWh)', 'Coste (€)', 'Energía, a escala', 'Inferencias por batería'], q.map(x => [h('b', x.n), f(x.tops, 1), dur(x.segundos), f(x.kwh, 5), f(x.coste, 4), h('div.barra-v', h('i', { style: `width:${100 * x.julios / max}%` })), f(E.porBateria({ wh: v.wh, opsInf: v.gop * 1e9, tw: x.tw }), 0)]), { num: [1, 2, 3, 4, 6] }));
+        const v = X.leer(), ops = v.ops * 1e18;
+        const q = FILAS.map(([n], i) => { const a = AE.num(inp[i].a.value), b = AE.num(inp[i].b.value), w = AE.num(inp[i].w.value); if (![a, b, w].every(x => x > 0) || a > b) throw new Error(`Revisa la fila de ${n}: valores mayores que 0, y el mínimo no puede pasar del máximo.`); return { n, ...E.intervalo({ ops, tw: [a, b], w, precio: v.precio }) }; });
+        const ganan = E.ganan(q.map(x => x.julios)).map(i => q[i].n), resto = q.map(x => x.n).filter(n => !ganan.includes(n)).join(' y ');
+        AE.vaciar(out, h('div.cifras', AE.cifra(ganan.length ? ganan.join(' y ') : 'Depende', ganan.length ? `${ganan.length > 1 ? 'gastan' : 'gasta'} menos energía que ${resto} con cualquier valor de los intervalos` : 'quién gasta menos cambia con el valor elegido', true)),
+          AE.tabla(['', 'TOPS', 'Tiempo', 'Energía (kWh)', 'Coste (€)'], q.map(x => [h('b', x.n), tramo(x.tops, z => f(z, 1)), tramo(x.segundos, dur), tramo(x.kwh, z => f(z, 3)), tramo(x.coste, z => f(z, 3))]), { num: [1, 2, 3, 4] }),
+          h('p.nota', 'Si dos intervalos de tiempo se cruzan, con estos datos no se sabe cuál de los dos acaba antes.'));
       } catch (e) { AE.vaciar(out, error(e)); }
     }
     AE.poner(el, h('h2', 'Energía y coste de una carga'), h('p', 'Energía = operaciones / (TOPS/W · 10¹²). Tiempo = energía / potencia. TOPS son billones de operaciones por segundo.'),
-      h('div.aviso', h('b', 'Es una estimación. '), 'Los TOPS/W son intervalos por familia (L6_1 · 55) y los vatios son de un modelo (L6_1 · 56). Las diapositivas no dan los TOPS de esos modelos.'),
-      X.caja, h('div.rueda', h('table', h('thead', h('tr', ['Procesador', 'Modelo de la tabla', 'TOPS/W', 'Vatios', 'Unidades'].map((x, i) => h('th' + (i === 1 ? '.ancho' : ''), x)))), h('tbody', FILAS.map(([n, , mod], i) => h('tr', h('td', h('b', n), h('small.movil', mod.split(' ').slice(-2).join(' '))), h('td.ancho', mod), h('td', inp[i].tw), h('td', inp[i].w), h('td', inp[i].u)))))), out,
+      h('div.aviso', h('b', 'Es una estimación. '), 'Los TOPS/W son intervalos por familia (L6_1 · 55) y los vatios son de un modelo (L6_1 · 56). Por eso cada resultado es un intervalo. Las diapositivas no dan los TOPS de esos modelos.'),
+      X.caja, h('div.rueda', h('table', h('thead', h('tr', ['Procesador', 'Modelo de la tabla', 'TOPS/W desde', 'hasta', 'Vatios'].map((x, i) => h('th' + (i === 1 ? '.ancho' : ''), x)))), h('tbody', FILAS.map(([n, , mod], i) => h('tr', h('td', h('b', n), h('small.movil', mod.split(' ').slice(-2).join(' '))), h('td.ancho', mod), h('td', inp[i].a), h('td', inp[i].b), h('td', inp[i].w)))))), out,
       h('p.nota', 'No se cuentan la refrigeración, el resto del servidor ni la precisión de los números. El precio de la energía es un valor inventado que puedes cambiar.'));
-    rellena(); calcula();
+    calcula();
   };
 
   S.lista = [['raid', 'RAID', 'Paridad, fallos y reconstrucción'], ['disco', 'Disco magnético', 'Búsqueda, giro y transferencia'], ['bus', 'Bus', 'Triestado, arbitraje y ancho'], ['elegir', 'Elegir acelerador', 'Diez casos'], ['matriz', 'Array sistólico', 'Matrices ciclo a ciclo'], ['simd', 'SIMD y MIMD', 'El mismo cálculo'], ['energia', 'Energía', 'TOPS/W y coste']];

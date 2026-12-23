@@ -16,6 +16,16 @@
     return { vuelta, tsector, pistas, busqueda, latencia, transferencia, saltos, total: busqueda + latencia + transferencia + saltos };
   };
 
+  /** La lectura larga usa una sola superficie: desde la pista «desde» hacia las de número mayor.
+   *  Lanza un error con mensaje si la búsqueda o la lectura no caben. */
+  D.cabe = function ({ pistas, spt, desde, sectores, busqueda = 0 }) {
+    const num = x => x.toLocaleString('es-ES');
+    if (desde >= pistas) throw new Error(`Las pistas van de 0 a ${num(pistas - 1)}.`);
+    if (busqueda > pistas - 1) throw new Error(`La búsqueda no cabe en el disco: entre la primera y la última pista hay ${num(pistas - 1)}.`);
+    const quedan = (pistas - desde) * spt;
+    if (sectores > quedan) throw new Error(`La lectura no cabe en el disco: son ${num(sectores)} sectores y desde la pista ${num(desde)} quedan ${num(quedan)} en esta superficie.`);
+  };
+
   /** Leer «bytes» de una vez (secuencial) o a trozos de «porAcceso» sectores repartidos (aleatorio) */
   D.compara = function ({ rpm, spt, tb, n, sector, bytes, porAcceso = 1, nMedio }) {
     pos(sector, 'El tamaño de sector'); pos(bytes, 'El tamaño a leer'); pos(porAcceso, 'Los sectores por acceso');

@@ -41,6 +41,10 @@
 .barra-v{background:var(--fondo2);border-radius:3px;min-width:90px}.barra-v i{display:block;height:18px;border-radius:3px;background:var(--acento);min-width:2px}
 input.corto{width:6em}
 .movil{display:none}
+.bloque:has(.marca-examen){border:2px solid var(--ojo);border-radius:8px;background:var(--ojo-suave);padding:18px 16px}
+.marca-examen{margin:4px 0 0}.marca-examen b{color:var(--ojo)}
+.consulta{border:1px solid var(--linea);border-radius:6px;padding:0 12px;margin:10px 0}
+button[aria-disabled=true]{opacity:.42;cursor:default}
 @media(max-width:620px){.movil{display:block;font-size:12px;line-height:1.3;max-width:6em;color:var(--gris)}.ancho{display:none}input.corto{width:4.2em;padding:6px}table input.corto{min-width:0}.disco{flex-basis:96px}.bq{padding:3px 2px}.bq code{font-size:10px}.sist>div{min-width:0;font-size:12px;padding:3px}.sist{gap:3px}.sist .pe b{font-size:16px}}
 .demo .disco{flex:1 1 0;min-width:0;max-width:118px}.demo button{padding-inline:4px}
 @media(max-width:620px){.demo{gap:5px}.demo button{font-size:13px}}

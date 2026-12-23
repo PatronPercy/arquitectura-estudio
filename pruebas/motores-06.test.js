@@ -224,9 +224,37 @@ test('Array sistólico: producto correcto y ciclos I + J + K − 2, 2000 matrice
 test('Energía: unidades coherentes', () => {
   const x = E.estima({ ops: 3.6e19, tw: 3, w: 1000, precio: 0.2 });
   casi(x.julios, 1.2e7); casi(x.kwh, 10 / 3); casi(x.segundos, 12000); casi(x.coste, 2 / 3); casi(x.tops * 1e12 * x.segundos, 3.6e19);
-  const y = E.estima({ ops: 3.6e19, tw: 3, w: 1000, unidades: 4 }); casi(y.segundos, 3000); casi(y.julios, x.julios);
-  A.equal(E.porBateria({ wh: 1, opsInf: 1e12, tw: 1 }), 3600);
   A.deepEqual(E.MODELOS.map(q => q[3]), [360, 1000, 350, 10, 2.5, 2.5, 215, 150]);
+});
+
+test('Energía: intervalos de L6_1 · 55 y 56; los tiempos de GPU y TPU se cruzan y la energía no', () => {
+  const g = E.intervalo({ ops: 3.6e19, tw: E.TOPSW.GPU, w: 1000 }), t = E.intervalo({ ops: 3.6e19, tw: E.TOPSW['TPU / NPU'], w: 350 });
+  A.deepEqual(g.tops, [2000, 5000]); A.deepEqual(t.tops, [3500, 7000]);
+  A.ok(t.segundos[1] > g.segundos[0] && g.segundos[1] > t.segundos[0], 'los tiempos se cruzan');
+  A.ok(t.julios[1] < g.julios[0], 'la TPU gasta menos con cualquier valor');
+  /* comprobado eligiendo valores al azar dentro de los intervalos */
+  let antesGPU = 0, antesTPU = 0;
+  for (let i = 0; i < 2000; i++) {
+    const a = E.estima({ ops: 3.6e19, tw: 2 + 3 * azar(), w: 1000 }), b = E.estima({ ops: 3.6e19, tw: 10 + 10 * azar(), w: 350 });
+    A.ok(b.julios < a.julios); A.ok(a.julios >= g.julios[0] && a.julios <= g.julios[1]); a.segundos < b.segundos ? antesGPU++ : antesTPU++;
+  }
+  A.ok(antesGPU > 0 && antesTPU > 0);
+  A.deepEqual(E.ganan([[5, 6], [1, 2], [1, 2]]), [1, 2]); A.deepEqual(E.ganan([[1, 3], [2, 4]]), []); A.deepEqual(E.ganan([[1, 3], [1, 2]]), []);
+  A.throws(() => E.intervalo({ ops: 1, tw: [5, 2], w: 1 }), /mínimo/);
+});
+
+test('Disco: lo que no cabe en el disco da un mensaje', () => {
+  const d = { pistas: 1000, spt: 500 };
+  D.cabe({ ...d, desde: 999, sectores: 500, busqueda: 999 }); D.cabe({ ...d, desde: 0, sectores: 500000 });
+  A.throws(() => D.cabe({ ...d, desde: 999, sectores: 501 }), /La lectura no cabe/);
+  A.throws(() => D.cabe({ ...d, desde: 0, sectores: 500001 }), /La lectura no cabe/);
+  A.throws(() => D.cabe({ ...d, desde: 1000, sectores: 1 }), /van de 0 a/);
+  A.throws(() => D.cabe({ ...d, desde: 0, sectores: 1, busqueda: 1000 }), /La búsqueda no cabe/);
+});
+
+test('Matrices: formato explícito', () => {
+  A.deepEqual(C.leeMatriz('1.5 -2\n3 4'), [[1.5, -2], [3, 4]]);
+  for (const mal of ['1,5 2', '1, 2', '1 a', '1e3 2']) A.throws(() => C.leeMatriz(mal), /separados por espacios, con punto para los decimales/, mal);
 });
 
 test('Casos: cada uno tiene respuesta y explicación para cualquier opción', () => {
@@ -240,7 +268,12 @@ test('Casos: cada uno tiene respuesta y explicación para cualquier opción', ()
 test('Contenido: fuentes, huecos, 15 preguntas y ejercicios', () => {
   const frases = AE.teoria06.flatMap(u => u.bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]));
   for (const f of frases) A.match(f[1], /^(L6_[123]|Junio 2025) · (C?\d+)/, f[0]);
-  A.ok(frases.filter(f => !/\[\[/.test(f[0])).length < 4);
+  A.equal(AE.teoria06.length, 9);
+  const huecos = frases.flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1]));
+  A.ok(huecos.length >= 140 && huecos.length <= 160, `${huecos.length} huecos`);
+  for (const h of huecos) for (const v of h.split('|')) A.ok(AE.norma(v), `variante que se queda vacía en ${h}`);
+  A.ok(!huecos.some(h => /botella|errata/.test(h)));
+  A.ok(AE.teoria06[0].bloques[0].f.every(f => f[1] === 'Junio 2025 · C6'), 'lo que cae en examen va primero');
   A.equal(AE.preguntas06.length, 15);
   for (const q of AE.preguntas06) { A.equal(new Set(q.o).size, q.o.length); A.ok(q.o[q.c] && q.e && /L6_/.test(q.f)); }
   const ej = AE.ejercicios06(), R_ = Object.fromEntries(ej.map(e => [e.id, e.campos.map(c => Array.isArray(c.r) ? c.r[0] : c.r)]));

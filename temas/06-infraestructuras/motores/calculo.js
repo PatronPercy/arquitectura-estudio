@@ -33,8 +33,11 @@
     if (!M.length || !M[0].length || M.some(f => f.length !== M[0].length || f.some(x => !Number.isFinite(x)))) throw new Error(`La matriz ${nombre} necesita filas de la misma longitud y solo números.`);
     if (M.length > 4 || M[0].length > 4) throw new Error('Las matrices son de 4×4 como mucho.');
   };
-  /** Lee «1 2; 3 4» */
-  C.leeMatriz = s => String(s).split(/[;\n]+/).map(f => f.trim()).filter(Boolean).map(f => f.split(/[\s,]+/).map(x => Number(x)));
+  /** Lee «1 2; 3 4»: números separados por espacios, decimales con punto, filas por salto de línea o «;» */
+  C.leeMatriz = s => String(s).split(/[;\n]+/).map(f => f.trim()).filter(Boolean).map(f => f.split(/\s+/).map(x => {
+    if (!/^-?\d+(\.\d+)?$/.test(x)) throw new Error(`«${x}» no vale. Escribe solo números separados por espacios, con punto para los decimales (1.5 y no 1,5). Cada fila, en una línea o separada por «;».`);
+    return Number(x);
+  }));
 
   /** Producto I×K por K×J en un array sistólico I×J de celdas que guardan su suma.
    *  La fila i de A entra por la izquierda con i ciclos de retraso; la columna j de B, por arriba, con j.

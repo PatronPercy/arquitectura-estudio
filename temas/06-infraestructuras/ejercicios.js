@@ -78,21 +78,21 @@
 
       { id: 'paridad', tipo: 'RAID', t: 'Calcular y actualizar la paridad', fte: 'Propio, según L6_2 · 29',
         enun: ['En una franja de RAID 4 hay tres bloques de datos de 8 bits:', () => h('pre', b7.map((v, i) => `b${i} = ${R.bin(v)}`).join('\n')), `Después se escribe en b1 el valor nuevo ${R.bin(bn)}. Escribe los resultados en binario, con 8 bits.`],
-        campos: [{ t: 'Paridad inicial P', r: byte(pa) }, { t: 'BA ⊕ BN', r: byte(b7[1] ^ bn) }, { t: 'Paridad nueva PN', r: byte(pn) }],
+        campos: [{ t: 'Paridad inicial P', u: '8 bits', r: byte(pa) }, { t: 'BA ⊕ BN', u: '8 bits', r: byte(b7[1] ^ bn) }, { t: 'Paridad nueva PN', u: '8 bits', r: byte(pn) }],
         pistas: ['XOR: el bit vale 1 si hay un número impar de unos.', 'PN = (BA ⊕ BN) ⊕ PA.'],
         sol: [`P = b0 ⊕ b1 ⊕ b2 = ${R.bin(pa)}.`, `BA ⊕ BN = ${R.bin(b7[1])} ⊕ ${R.bin(bn)} = ${R.bin(b7[1] ^ bn)}.`, `PN = ${R.bin(b7[1] ^ bn)} ⊕ ${R.bin(pa)} = ${R.bin(pn)}.`, `Comprobación: b0 ⊕ BN ⊕ b2 = ${R.bin(b7[0] ^ bn ^ b7[2])}. Coincide.`] },
 
       { id: 'recupera', tipo: 'RAID', t: 'Recuperar un bloque perdido', fte: 'Propio, según L6_2 · 27 y 29',
         enun: ['RAID 5 con cuatro discos. Se rompe el disco que tenía b1. En esa franja queda:', () => h('pre', `b0 = ${R.bin(b8[0])}\nb1 = (perdido)\nb2 = ${R.bin(b8[2])}\nP  = ${R.bin(p8)}`)],
-        campos: [{ t: 'b1 en binario', r: byte(perdido) }, { t: 'Lecturas de disco necesarias', r: 3 }, { t: 'Si se rompe además el disco de b2, ¿se puede recuperar b1?', op: SINO, r: 'no' }],
+        campos: [{ t: 'b1 en binario', u: '8 bits', r: byte(perdido) }, { t: 'Lecturas de disco necesarias', r: 3 }, { t: 'Si se rompe además el disco de b2, ¿se puede recuperar b1?', op: SINO, r: 'no' }],
         pistas: ['El mismo XOR que calcula la paridad sirve para despejar.'],
         sol: [`b1 = b0 ⊕ b2 ⊕ P = ${R.bin(perdido)}.`, 'Se leen b0, b2 y P: tres lecturas.', 'Con dos discos rotos hay dos incógnitas y una sola ecuación. RAID 5 no puede.'] },
 
       { id: 'escrituras', tipo: 'RAID', t: 'Cuánto cuesta escribir', fte: 'Propio, según L6_2 · 29',
-        enun: ['RAID 5 con cinco discos. Se escribe un solo bloque. Cuenta lecturas y escrituras de disco en tres situaciones. Cuando el disco del dato está roto, no se puede leer el bloque antiguo.'],
+        enun: ['RAID 5 con cinco discos. Se escribe un solo bloque. Da el mínimo de lecturas de disco y las escrituras en tres situaciones. Cuando el disco del dato está roto, no se puede leer el bloque antiguo.'],
         campos: [{ t: 'Todo funciona: lecturas', r: sano.R }, { t: 'Todo funciona: escrituras', r: sano.W }, { t: 'Disco del dato roto: lecturas', r: roto.R }, { t: 'Disco del dato roto: escrituras', r: roto.W }, { t: 'Disco de paridad roto: lecturas', r: sinP.R }, { t: 'Disco de paridad roto: escrituras', r: sinP.W }],
         pistas: ['Con el dato roto, la paridad nueva sale de los otros datos y del valor nuevo.'],
-        sol: ['Sano: se leen BA y PA, se escriben BN y PN. Cuatro operaciones.', `Dato roto: se leen los otros ${roto.R} datos y se escribe solo la paridad.`, 'Paridad rota: se escribe el dato y nada más. No hay paridad que mantener.'] },
+        sol: ['Sano: se leen BA y PA, se escriben BN y PN. Cuatro operaciones.', 'La otra forma, leer los otros tres datos y calcular la paridad desde cero, pide tres lecturas. El mínimo son dos.', `Dato roto: se leen los otros ${roto.R} datos y se escribe solo la paridad.`, 'Paridad rota: se escribe el dato y nada más. No hay paridad que mantener.'] },
 
       { id: 'combos', tipo: 'RAID', t: 'Qué parejas de fallos se sobreviven', fte: 'Propio, según L6_2 · 28 y 30',
         enun: ['Seis discos. Se rompen exactamente dos a la vez. Hay 15 parejas posibles. ¿Cuántas permiten conservar todos los datos?', 'En RAID 10 hay tres parejas espejo. En RAID 0+1 hay dos grupos de tres discos, y un disco roto deja fuera todo su grupo.'],
@@ -132,10 +132,10 @@
         sol: [`Son 3 · 3 · 3 = ${s15.macs}.`, `La celda (2, 2) empieza en el ciclo 5 y acaba en el ${s15.total}.`, `Se leen 9 + 9 = ${s15.lecturas} elementos. Sin reutilizarlos serían ${s15.lecturasSinReuso}.`, `En el ciclo 3 trabajan las celdas que ya han empezado y no han acabado: ${s15.activas[2]}.`, sim('matriz')] },
 
       { id: 'energia', tipo: 'Energía', t: 'Energía y coste de una carga', fte: 'Propio, según L6_1 · 55 y 56',
-        enun: ['Una carga son 3,6 · 10¹⁹ operaciones. La GPU rinde 3 TOPS/W y consume 1000 W. La TPU rinde 15 TOPS/W y consume 350 W. El kWh cuesta 0,20 €. 1 TOPS = 10¹² operaciones por segundo.'],
+        enun: ['Una carga son 3,6 · 10¹⁹ operaciones. Supón que la GPU rinde 3 TOPS/W y consume 1000 W, y que la TPU rinde 15 TOPS/W y consume 350 W. El kWh cuesta 0,20 €. 1 TOPS = 10¹² operaciones por segundo.', 'Los TOPS/W son valores inventados dentro de los intervalos de L6_1 · 55 (GPU de 2 a 5, TPU de 10 a 20). Los vatios son los de L6_1 · 56.'],
         campos: [{ t: 'Energía en la GPU', u: 'kWh', r: red(gpu.kwh, 4) }, { t: 'Energía en la TPU', u: 'kWh', r: red(tpu.kwh, 4) }, { t: 'Tiempo en la GPU', u: 's', r: red(gpu.segundos, 0) }, { t: 'Tiempo en la TPU', u: 's', r: red(tpu.segundos, 1) }, { t: 'Ahorro en euros con la TPU', u: '€', r: red(gpu.coste - tpu.coste, 4) }],
         pistas: ['TOPS/W son operaciones por julio divididas entre 10¹².', '1 kWh = 3,6 · 10⁶ J.'],
-        sol: [`GPU: 3,6·10¹⁹ / 3·10¹² = 1,2·10⁷ J = ${f(gpu.kwh, 4)} kWh. TPU: ${f(tpu.kwh, 4)} kWh.`, `Tiempo: energía / potencia. GPU ${f(gpu.segundos, 0)} s y TPU ${f(tpu.segundos, 1)} s.`, `Coste: ${f(gpu.coste, 3)} € frente a ${f(tpu.coste, 3)} €.`, 'La TPU gasta la quinta parte y además acaba antes, aunque consume menos vatios.', sim('energia')] },
+        sol: [`GPU: 3,6·10¹⁹ / 3·10¹² = 1,2·10⁷ J = ${f(gpu.kwh, 4)} kWh. TPU: ${f(tpu.kwh, 4)} kWh.`, `Tiempo: energía / potencia. GPU ${f(gpu.segundos, 0)} s y TPU ${f(tpu.segundos, 1)} s.`, `Coste: ${f(gpu.coste, 3)} € frente a ${f(tpu.coste, 3)} €.`, 'La TPU gasta aquí la quinta parte que la GPU, y gasta menos con cualquier valor de los intervalos.', 'El orden de los tiempos sí puede cambiar. Con 5 TOPS/W la GPU da 5000 TOPS. Con 10 TOPS/W la TPU da 3500 TOPS y tarda más.', sim('energia')] },
 
       { id: 'elige', tipo: 'Teoría corta', t: 'Un procesador para cada tarea', fte: 'Propio, según L6_1 · 57 a 59',
         enun: ['Elige el procesador que la asignatura asocia a cada tarea.'],

@@ -12,7 +12,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const p = await nueva(1280, 900), ve = async h => { await p.goto(u + '#' + h); await p.reload(); await p.waitForSelector('main h1, main h2'); }, foto = async (q, n) => out && q.screenshot({ path: `${out}/${n}.png` });
   const cifra = () => p.locator('.cifras .clave b:visible').first().innerText(), texto = () => p.locator('main').innerText();
   const boton = n => p.getByRole('button', { name: n, exact: true }), final = () => p.locator('button[title="Ir al final"]:visible').first().click();
-  const SIM = ['raid', 'disco', 'bus', 'elegir', 'matriz', 'simd', 'energia'], RUT = ['inicio', ...Array.from({ length: 12 }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
+  const SIM = ['raid', 'disco', 'bus', 'elegir', 'matriz', 'simd', 'energia'], RUT = ['inicio', ...Array.from({ length: 9 }, (_, i) => 'teoria-' + (i + 1)), ...SIM.map(s => 'sim-' + s), 'ejercicios', 'test', 'avisos'];
   const ancho = q => q.evaluate(() => { const W = document.documentElement.clientWidth; return document.documentElement.scrollWidth > W + 1 ? [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('.rueda,pre,.pest,.unidades')).slice(0, 3).map(e => e.tagName + '.' + e.getAttribute('class')) : []; });
 
   if (parte !== 'funciones') await Promise.all([[1280, 'light'], [1280, 'dark'], [720, 'light'], [720, 'dark'], [390, 'light'], [390, 'dark']].map(async ([w, t]) => {
@@ -24,18 +24,38 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   if (parte !== 'rutas') {
   await prueba('cada frase de teoría tiene fuente', async () => { await ve('teoria-1'); const n = await p.evaluate(() => AE.teoria06.flatMap(x => x.bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])])).filter(f => !/ · /.test(f[1] || '')).length); assert.equal(n, 0); });
   await prueba('modo Repaso: acierto, variante, fallo y unidad terminada', async () => {
-    await ve('teoria-10'); await p.getByRole('button', { name: 'Repaso' }).click(); assert.ok(await p.locator('.hueco input').count() > 15);
+    await ve('teoria-7'); await p.getByRole('button', { name: 'Repaso' }).click(); assert.ok(await p.locator('.hueco input').count() > 15);
     await p.locator('.hueco input').first().fill('STRIPPING'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.ok').count(), 1);
     await p.locator('.hueco input').first().fill('nada'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.no').count(), 1); await foto(p, 'repaso');
     while (await p.locator('.hueco button').count()) await p.locator('.hueco button').first().click(); assert.match(await p.locator('.barra-modo').innerText(), /Unidad terminada/); await p.getByRole('button', { name: 'Estudio' }).click(); assert.ok(await p.locator('mark').count() > 15);
   });
-  await prueba('cada respuesta de hueco se acepta a sí misma y a sus variantes', async () => {
-    for (let i = 1; i <= 12; i++) {
-      await ve('teoria-' + i); await p.getByRole('button', { name: 'Repaso' }).click();
-      const mal = await p.evaluate(i => { const u = AE.teoria06[i - 1], hs = u.bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1])); const mal = []; hs.forEach((h, k) => { const inp = [...document.querySelectorAll('.hueco')][k].querySelector('input'); const ops = h.split('|'); inp.value = ops[ops.length - 1]; inp.dispatchEvent(new Event('blur')); if (inp.isConnected) mal.push(h); }); return mal; }, i);
-      assert.deepEqual(mal, []);
+  await prueba('cada hueco acepta su respuesta y todas sus variantes, escritas en la casilla', async () => {
+    let probadas = 0;
+    for (let u = 1; u <= 9; u++) {
+      await ve('teoria-' + u); await p.getByRole('button', { name: 'Repaso' }).click();
+      const max = await p.evaluate(u => Math.max(...AE.teoria06[u - 1].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1].split('|').length))), u);
+      for (let k = 0; k < max; k++) {
+        await p.getByRole('button', { name: 'Repaso' }).click(); /* repinta los huecos */
+        const r = await p.evaluate(([u, k]) => { const hs = AE.teoria06[u - 1].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1])); const cajas = [...document.querySelectorAll('.hueco')], mal = []; let n = 0; hs.forEach((h, i) => { const ops = h.split('|'); if (k >= ops.length) return; const inp = cajas[i].querySelector('input'); inp.value = ops[k]; inp.dispatchEvent(new Event('blur')); n++; if (!cajas[i].classList.contains('ok')) mal.push(h + ' ← ' + ops[k]); }); return { mal, n, cajas: cajas.length, hs: hs.length }; }, [u, k]);
+        assert.equal(r.cajas, r.hs); assert.deepEqual(r.mal, []); probadas += r.n;
+      }
+    }
+    assert.ok(probadas > 200, String(probadas));
+    await p.getByRole('button', { name: 'Estudio' }).click();
+  });
+  await prueba('huecos: las variantes pedidas en la revisión', async () => {
+    const casos = [['10^11', ['10¹¹', '1e11', '100.000 millones', '100000 millones', '10^11']], ['TPI', ['tpi']], ['datos|bloques', ['bloques']], ['caché', ['memoria caché']], ['transmite', ['emite', 'envía']], ['mandar', ['transmitir']], ['funcione', ['funciona']], ['propaga', ['extiende']]];
+    for (const [sol, vals] of casos) for (const v of vals) {
+      const u = await p.evaluate(sol => AE.teoria06.findIndex(u => u.bloques.some(b => [...b.f, ...(b.ojo ? [b.ojo] : [])].some(f => f[0].includes('[[' + sol + '|') || f[0].includes('[[' + sol + ']]')))) + 1, sol);
+      assert.ok(u > 0, sol); await ve('teoria-' + u); await p.getByRole('button', { name: 'Repaso' }).click();
+      const i = await p.evaluate(([u, sol]) => AE.teoria06[u - 1].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1])).findIndex(x => x === sol || x.startsWith(sol + '|')), [u, sol]);
+      const inp = p.locator('.hueco').nth(i).locator('input'); await inp.fill(v); await inp.press('Enter'); assert.match(await p.locator('.hueco').nth(i).getAttribute('class'), /ok/, sol + ' ← ' + v);
     }
     await p.getByRole('button', { name: 'Estudio' }).click();
+  });
+  await prueba('teoría: SIMD destacado y primero; las tablas de consulta van plegadas', async () => {
+    await ve('teoria-1'); assert.match(await p.locator('.bloque').first().innerText(), /SIMD frente a vectoriales[\s\S]*Cae en examen/); assert.notEqual(await p.locator('.bloque').first().evaluate(x => getComputedStyle(x).borderTopWidth), '1px');
+    assert.ok(await p.locator('details.consulta').count() >= 1); assert.equal(await p.locator('details.consulta[open]').count(), 0); await p.locator('details.consulta summary').first().click(); assert.match(await p.locator('details.consulta').first().innerText(), /192 núcleos/); assert.equal(await p.locator('details.consulta').first().locator('.hueco, mark').count(), 0);
   });
 
   await prueba('portada: romper un disco recalcula sus bloques', async () => { await ve('inicio'); const antes = await p.locator('.disco').nth(1).locator('.bq span').allInnerTexts(); await boton('Disco 2').click(); assert.deepEqual(await p.locator('.disco').nth(1).locator('.bq span').allInnerTexts(), antes); assert.match(await texto(), /recalculado/); });
@@ -77,10 +97,12 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
   await prueba('disco: casos, fases y cifra solo al final', async () => {
     await ve('sim-disco'); assert.equal(await p.locator('.cifras .clave').count(), 1, 'solo la comparación'); assert.doesNotMatch(await p.locator('.fte').first().innerText(), /3 ms/);
-    await final(); assert.equal(await cifra(), '7,3 ms'); await foto(p, 'disco');
+    await final(); assert.equal(await cifra(), '7,183 ms'); assert.equal(await p.locator('#c-dis-k').inputValue(), '1'); await foto(p, 'disco');
     await boton('En la misma pista').click(); await final(); assert.equal(await cifra(), '4,183 ms');
-    for (const n of ['De un extremo a otro', 'Fichero grande', 'Gira más deprisa']) { await boton(n).click(); await final(); assert.equal(await p.locator('.error').count(), 0, n); }
-    await p.locator('#c-dis-a').fill('5000'); assert.match(await p.locator('.error').innerText(), /pistas van de 0/); await p.locator('#c-dis-a').fill('10'); await p.locator('#c-dis-rpm').fill('0'); assert.match(await p.locator('.error').innerText(), /desde 1/);
+    for (const n of ['De un extremo a otro', 'Fichero grande', 'Gira más deprisa']) { await boton(n).click(); await final(); assert.equal(await p.locator('.error:visible').count(), 0, n); }
+    await p.locator('#c-dis-a').fill('5000'); assert.match(await p.locator('.error:visible').innerText(), /pistas van de 0/);
+    await p.locator('#c-dis-a').fill('999'); await p.locator('#c-dis-k').fill('501'); assert.match(await p.locator('.error:visible').innerText(), /La lectura no cabe/); await p.locator('#c-dis-k').fill('500'); assert.match(await p.locator('.error:visible').innerText(), /son 1954 sectores/, 'solo queda el aviso de la comparación'); await final(); assert.equal(await p.locator('.cifras .clave b:visible').count(), 1);
+    await p.locator('#c-dis-a').fill('10'); await p.locator('#c-dis2-medio').fill('1000'); assert.match(await p.locator('.error:visible').innerText(), /La búsqueda no cabe/); assert.ok(await p.locator('main table').count() >= 1, 'la tabla de SSD sigue'); await p.locator('#c-dis2-medio').fill('333'); await p.locator('#c-dis2-kb').fill('1000000'); assert.match(await p.locator('.error:visible').innerText(), /La lectura no cabe/); await p.locator('#c-dis2-kb').fill('1000'); await p.locator('#c-dis-a').fill('10'); await p.locator('#c-dis-rpm').fill('0'); assert.match(await p.locator('.error:visible').innerText(), /desde 1/);
   });
   await prueba('bus: triestados, envío y recepción, árbitro y ancho', async () => {
     await ve('sim-bus'); assert.match(await texto(), /Transmite CPU/); await p.locator('#bus-t1').check(); assert.match(await texto(), /Conflicto/); await foto(p, 'bus-conflicto'); await p.locator('#bus-t0').uncheck(); await p.locator('#bus-t1').uncheck(); assert.match(await texto(), /Bus libre/); await p.locator('#bus-v0').fill('12'); assert.match(await p.locator('.error').innerText(), /ceros y unos/);
@@ -106,9 +128,38 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     for (const [n, c] of [['Escalar', '12'], ['SIMD de 128 bits', '3'], ['SIMD de 256 bits', '2'], ['Mismo registro, 8 bits', '1'], ['MIMD de 4 núcleos', '3'], ['MIMD y SIMD', '1']]) { await boton(n).click(); await final(); assert.equal(await cifra(), c, n); }
     await p.locator('#c-simd-a').fill('1 2'); assert.match(await p.locator('.error').innerText(), /mismo número/); await p.locator('#c-simd-b').fill('1,5 2'); assert.equal(await p.locator('.error').count(), 0); await final(); assert.match(await texto(), /2,5/);
   });
-  await prueba('energía: cifra, cambio de intervalo y error', async () => {
-    await ve('sim-energia'); assert.equal(await cifra(), 'TPU y NPU'); const antes = await texto(); await p.locator('#c-ene-punto').selectOption('min'); assert.notEqual(await texto(), antes); await p.getByLabel('TOPS por vatio de TPU').fill('30'); assert.equal(await cifra(), 'TPU'); await p.getByLabel('Vatios de GPU').fill('0'); assert.match(await p.locator('.error').innerText(), /fila de GPU/);
+  await prueba('energía: intervalos, sin decir quién acaba antes, y errores', async () => {
+    await ve('sim-energia'); assert.equal(await cifra(), 'TPU y NPU'); const t = await texto(); assert.match(t, /gastan menos energía que CPU y GPU/); assert.doesNotMatch(t, /\bacaba antes(?!\.)/); assert.match(t, /2000 a 5000/); assert.match(t, /3500 a 7000/);
+    await p.getByLabel('TOPS por vatio máximo de GPU').fill('12'); assert.equal(await cifra(), 'Depende');
+    await p.getByLabel('TOPS por vatio máximo de GPU').fill('5'); await p.getByLabel('TOPS por vatio mínimo de TPU').fill('16'); assert.equal(await cifra(), 'Depende'); await p.getByLabel('TOPS por vatio máximo de NPU').fill('12'); assert.equal(await cifra(), 'TPU'); assert.match(await texto(), /gasta menos energía/);
+    await p.getByLabel('Vatios de GPU').fill('0'); assert.match(await p.locator('.error').innerText(), /fila de GPU/);
   });
+
+  await prueba('la nota de un caso desaparece con cualquier cambio (RAID)', async () => {
+    await ve('sim-raid'); const nota = () => p.locator('main p.nota').first().innerText(), pulsado = () => p.locator('.casos button[aria-pressed=true]').count();
+    for (const [n, hacer] of [['operación', () => p.locator('#raid-op').selectOption('leer')], ['bloque', () => p.locator('#raid-bloque').fill('2')], ['valor', () => p.locator('#raid-valor').fill('7')], ['romper', () => boton('Romper el disco 3').click()], ['reiniciar', () => boton('Reiniciar los discos').click()], ['discos', () => p.locator('#c-raid-n').fill('4')]]) {
+      await boton('RAID 5 como en clase').click(); assert.match(await nota(), /figura de L6_2/); assert.equal(await pulsado(), 1); await hacer(); assert.match(await nota(), /Has cambiado el caso/, n); assert.equal(await pulsado(), 0, n);
+    }
+  });
+  await prueba('la nota de un caso desaparece con cualquier cambio (disco)', async () => {
+    await ve('sim-disco'); const nota = () => p.locator('main p.nota').nth(1).innerText();
+    for (const [id, v] of [['#c-dis-rpm', '5400'], ['#c-dis-k', '3'], ['#c-dis2-kb', '500'], ['#c-dis2-por', '8']]) { await boton('En la misma pista').click(); assert.match(await nota(), /n = 0/); await p.locator(id).fill(v); assert.match(await nota(), /Has cambiado el caso/, id); }
+  });
+  await prueba('RAID: romper un disco a media escritura avisa de que se descarta', async () => {
+    await ve('sim-raid'); const avanza = () => p.locator('button[title^="Paso siguiente"]').click();
+    for (let i = 0; i < 4; i++) await avanza(); assert.equal(await p.locator('.disco').nth(1).locator('.bq span').first().innerText(), '255');
+    await boton('Romper el disco 1').click(); assert.match(await texto(), /Operación descartada/); assert.equal(await p.locator('.disco').nth(1).locator('.bq span').first().innerText(), '92'); await foto(p, 'raid-descartada'); await avanza(); assert.doesNotMatch(await texto(), /Operación descartada/);
+    await boton('RAID 5 como en clase').click(); await avanza(); await p.locator('#raid-bloque').fill('2'); assert.match(await texto(), /Operación descartada/);
+    await boton('RAID 5 como en clase').click(); await final(); await boton('Romper el disco 1').click(); assert.doesNotMatch(await texto(), /Operación descartada/); assert.equal(await p.locator('.disco').nth(1).locator('.bq span').first().innerText(), '255');
+  });
+  await prueba('con Intro el foco se queda en Romper, en la portada y en Elegir', async () => {
+    const foco = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent);
+    await ve('sim-raid'); await boton('Romper el disco 2').focus(); await p.keyboard.press('Enter'); assert.equal(await foco(), 'Romper el disco 2'); await p.keyboard.press('Enter'); assert.equal(await foco(), 'Romper el disco 2'); assert.equal(await p.locator('.disco.roto').count(), 1); await p.keyboard.press('ArrowRight'); assert.equal(await foco(), 'Romper el disco 2');
+    await ve('inicio'); await boton('Disco 2').focus(); await p.keyboard.press('Enter'); assert.equal(await foco(), 'Disco 2'); await p.keyboard.press('Enter'); assert.equal(await foco(), 'Disco 2');
+    await ve('sim-elegir'); await p.locator('.opciones button', { hasText: /^DSP$/ }).focus(); await p.keyboard.press('Enter'); assert.equal(await foco(), 'DSP'); await p.keyboard.press('ArrowRight'); assert.equal(await foco(), 'DSP');
+  });
+  await prueba('matrices: la coma decimal se explica', async () => { await ve('sim-matriz'); assert.match(await texto(), /multiplicar matrices celda a celda/); await p.locator('#mat-a').fill('1,5 2\n3 4'); assert.match(await p.locator('.error').innerText(), /separados por espacios, con punto/); await p.locator('#mat-a').fill('1.5 2\n3 4'); assert.equal(await p.locator('.error').count(), 0); });
+  await prueba('avisos: los cuatro que quedan, RAID 3 y la nota de RAID 2', async () => { await ve('avisos'); const d = await p.locator('main table tbody tr td:first-child').allInnerTexts(); assert.deepEqual(d, ['L6_1 · 36', 'L6_2 · 20', 'L6_2 · 27', 'L6_2 · 28', 'L6_1 · 44']); const t = await texto(); assert.match(t, /Nota sobre L6_2 · 23/); assert.match(t, /arbitraje es un añadido propio/); assert.match(t, /una sola superficie/); });
 
   await prueba('todos los ejercicios: la respuesta esperada se da por buena y la solución se abre', async () => {
     await ve('ejercicios'); const n = await p.locator('.ejer').count(); assert.ok(n >= 14 && n <= 18);
