@@ -14,7 +14,7 @@ El progreso se guarda solo en tu navegador.
 | 05 | [Multiprocesadores](temas/05-multiprocesadores/index.html) | hecha |
 | 06 | [Procesadores, almacenamiento e infraestructuras](temas/06-infraestructuras/index.html) | hecha |
 | 07 | [Laboratorios y práctica](temas/07-laboratorios/index.html) | hecha |
-| 08 | Simulacro de examen | pendiente |
+| 08 | [Simulacro de examen](temas/08-simulacro/index.html) | hecha |
 
 - [PLAN.md](PLAN.md): qué se hace y cómo.
 - [PROGRESO.md](PROGRESO.md): qué está terminado.

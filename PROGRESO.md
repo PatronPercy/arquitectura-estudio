@@ -9,7 +9,7 @@
 | 07 Laboratorios y práctica | sí | motores 33/33, navegador 194/194 | hecha, con todo corregido | no hacía falta |
 | 06 Infraestructuras | sí | motores 25/25, navegador 148/148 | hecha, con todo corregido | no hacía falta |
 | 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
-| 08 Simulacro | — | — | — | — |
+| 08 Simulacro | sí | motores 38/38, navegador 56/56 | hecha, con todo corregido | no hacía falta |
 
 ## Registro
 
@@ -54,3 +54,9 @@
 - La revisión comparó MSI, MESI, MOESI, directorio, consistencia, atómicos, cerrojos y barreras con implementaciones propias. Las tablas de los exámenes coinciden.
 - Corregidos tres casos límite de consistencia y atómicos. Tras el arreglo, 108 000 programas de atómicos y 3400 de consistencia sin discrepancias.
 - El aviso de E5_3 ej. 3 era injusto: el ejercicio tiene dos lecturas válidas. Los avisos bajan de unos 20 a 10.
+
+### 08 Simulacro
+- Los cuatro exámenes reales, con sus 48 cuestiones y sus puntos, y una mezcla con números nuevos en 16 cuestiones.
+- La revisión contrastó cada cuestión con el PDF y miles de variantes de la mezcla con cálculos propios, sin errores en los resultados.
+- Corregidos cinco casos en los que una respuesta buena perdía puntos, el castigo doble en los cronogramas y preguntas casi iguales en la misma mezcla.
+- Sin comprobar: Safari, Firefox y un móvil de verdad.

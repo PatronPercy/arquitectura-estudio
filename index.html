@@ -37,7 +37,7 @@
     ['05', 'Multiprocesadores', 'MSI, directorio, consistencia, cerrojos, atómicos', 'temas/05-multiprocesadores/index.html', 38],
     ['06', 'Procesadores, almacenamiento e infraestructuras', 'Aceleradores, discos, RAID, HPC y nube', 'temas/06-infraestructuras/index.html', 28],
     ['07', 'Laboratorios y práctica', 'perf, Slurm, Ripes, OpenMP y matriz dispersa', 'temas/07-laboratorios/index.html', 35],
-    ['08', 'Simulacro de examen', '150 minutos con el reparto de puntos real', null],
+    ['08', 'Simulacro de examen', '150 minutos con el reparto de puntos real', 'temas/08-simulacro/index.html', 5],
   ];
   document.getElementById('webs').append(...WEBS.map(([n, t, d, u, tot]) => {
     const p = AE.progreso ? 0 : Object.keys(AE.leer('prog.' + n, {})).filter(k => /^(teoria|ej|test)/.test(k)).length, pc = u ? Math.min(100, Math.round(100 * p / tot)) : 0;
