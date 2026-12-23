@@ -38,7 +38,7 @@ test('Junio 2026 C8 y Enero 2026 C1: bits y vías', () => {
   A.equal(2752512 / 56 / 64 / 64, 12); A.deepEqual(b(73400320 / 56, 20, 46), [10, 30]); A.equal(m.geometria({ tam: 49152, linea: 64, vias: 12 }).conj, 64);
 });
 test('Junio 2025 P2: con los tres canales las líneas no cambian; con uno solo, a un tercio', () => {
-  A.deepEqual(['imAoS', 'imSoA', 'rojoAoS', 'rojoSoA'].map(id => m.caso(id).total.f1), [384, 384, 384, 128]);
+  A.deepEqual(['imAoS', 'imSoA', 'cianAoS', 'cianSoA'].map(id => m.caso(id).total.f1), [384, 384, 384, 128]);
 });
 test('E4_3 ej. 1 y 2 con un millón de elementos', () => {
   A.deepEqual(tasas('e431'), ['5/56', '1', '5/56']); A.deepEqual(tasas('e432'), ['13/28', '5/26', '5/56']);
@@ -50,10 +50,20 @@ test('E4_3: con 2^17 elementos cada cuenta por bucle es 1/8 de la de 2^20 (es lo
     a.bucles.forEach((x, i) => { for (const k of ['acc', 'f1', 'acc2', 'f2']) A.equal(x[k], 8 * b.bucles[i][k], `${id} bucle ${i + 1} ${k}`); });
   }
 });
-test('E4_3: el orden de lectura importa con 2 vías y no con 4; contar dos veces d[i] da 5/64', () => {
-  const t = (id, bucles) => { const r = m.caso(id, { N: 1 << 17, bucles }); return m.fraccion(r.total.f1, r.total.acc); };
-  A.equal(t('e432', 'R c, R a, R b, W c\nR c, R d, W d'), '27/56'); A.equal(t('e431', 'R c, R a, R b, W c\nR c, R d, W d'), '5/56');
-  A.equal(t('e431', 'R a, R b, R c, W c\nR c, R d, R d, W d'), '5/64');
+test('E4_3: con 2 vías, otro orden de lectura o leer s dos veces cambia las tasas; con 4 vías el orden no importa', () => {
+  const t = (id, bucles) => { const r = m.caso(id, { N: 1 << 17, bucles }); return [m.fraccion(r.total.f1, r.total.acc), m.fraccion(r.total.f2, r.total.acc2), m.fraccion(r.total.f2, r.total.acc)]; };
+  const otro = 'R r, R p, R q, W r\nR r, R s, W s', doble = 'R p, R q, R r, W r\nR r, R s, R s, W s';
+  A.deepEqual(t('e432', otro), ['27/56', '5/27', '5/56']); A.deepEqual(t('e432', doble), ['13/32', '5/26', '5/64']);
+  A.equal(t('e431', otro)[0], '5/56'); A.equal(t('e431', doble)[0], '5/64');
+});
+test('write-through escribe abajo el doble (32 B frente a 16) y mueve 80 B frente a 64', () => {
+  const sec = m.leeAccesos('W 0x00, W 0x04, W 0x08, W 0x0C, W 0x00, W 0x04, W 0x08, W 0x0C, R 0x20, R 0x00');
+  const t = wb => { const r = m.traza(sec, { tam: 32, linea: 16, vias: 1, wb }, { bits: 16 }).tot; return [r.leidos, r.escritos, r.leidos + r.escritos]; };
+  A.deepEqual(t(true), [48, 16, 64]); A.deepEqual(t(false), [48, 32, 80]);
+});
+test('sin traer la línea al escribir, el mismo bloque da tres fallos obligatorios hasta que se lee', () => {
+  const r = m.traza(m.leeAccesos('W 0x00, W 0x04, R 0x00, W 0x08'), { tam: 256, linea: 16, vias: 1, wb: false, asigna: false }, { bits: 16 });
+  A.deepEqual(r.pasos.map(p => p.clase), ['obligatorio', 'obligatorio', 'obligatorio', null]);
 });
 test('Junio 2026 C9, lectura alternativa: si v bajara a L2, acertaría las 128 veces y L2 sería 3/4, no 1/4', () => {
   const k = m.BUCLES.jun9, L1 = new m.Cache(k.L1), L2 = new m.Cache(k.L2), v = [];

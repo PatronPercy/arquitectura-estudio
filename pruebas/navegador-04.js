@@ -88,7 +88,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await ve('sim-bucles'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight'); assert.match(await main(), /En los 4 accesos vistos: 2 fallos en L1 y 2 en L2/);
     await caso('Junio 2026: C9'); assert.ok(await p.locator('#c-buc-base').isDisabled()); await caso('E4_3 ej. 1'); assert.ok(await p.locator('#c-buc-base').isEnabled()); await caso('Junio 2026: C9'); await fin(); const t = await main(); assert.match(t, /0x1000000\s+0x1001FFF\s+8 KiB/); assert.equal(await p.locator('.cifras .clave ~ div b, .cifras div b').nth(1).innerText(), '1'); await foto(p, 'bucles-jun9');
     await p.locator('#buc-buc').fill('R q'); assert.match(await p.locator('.error').innerText(), /no está declarado/);
-    await p.locator('#buc-buc').fill('R v'); await p.locator('#c-buc-N').fill('4000000'); await p.locator('#buc-buc').fill('R v, R w, R z, R v, R w, R z, R v'); await p.locator('.error').filter({ hasText: '25 millones' }).waitFor();
+    await p.locator('#buc-buc').fill('R muestra'); await p.locator('#c-buc-N').fill('4000000'); await p.locator('#buc-buc').fill('R muestra, R ganancia, R ajuste, R muestra, R ganancia, R ajuste, R muestra'); await p.locator('.error').filter({ hasText: '25 millones' }).waitFor();
   });
   await prueba('tiempo medio, escrituras y CPI', async () => {
     await ve('sim-tiempo'); const c = () => p.locator('.cifras .clave b').allInnerTexts();
@@ -111,10 +111,64 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   });
   await prueba('compilador: cambia de transformación y enseña solo sus campos', async () => {
     await ve('sim-compilador'); assert.ok(await p.locator('#c-opt-filas').isVisible()); assert.ok(await p.locator('#c-opt-bloque').isHidden()); for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight'); assert.equal(await p.locator('.mapa i.h, .mapa i.x').count() > 4, true); await fin(); assert.equal(await p.locator('.dos .mapa').nth(0).locator('i.x').count(), 8, 'antes: fallan las 8 casillas dibujadas'); assert.equal(await p.locator('.dos .mapa').nth(1).locator('i.x').count(), 4, 'después: una de cada 16'); await foto(p, 'compilador-paso5');
-    await p.locator('#c-opt-que').selectOption('bloques'); assert.ok(await p.locator('#c-opt-bloque').isVisible()); assert.ok(await p.locator('#c-opt-filas').isHidden()); assert.match(await p.locator('main pre').nth(1).innerText(), /bj \+= 8/);
+    await p.locator('#c-opt-que').selectOption('bloques'); assert.ok(await p.locator('#c-opt-bloque').isVisible()); assert.ok(await p.locator('#c-opt-filas').isHidden()); assert.match(await p.locator('main pre').nth(1).innerText(), /jj \+= 8/);
     await p.locator('#c-opt-bloque').fill('99'); assert.match(await p.locator('.error').innerText(), /entre 1 y 32/);
     await p.locator('#c-opt-bloque').fill('4'); await p.locator('#c-opt-vias').selectOption('20'); assert.match(await p.locator('.error').innerText(), /La caché/);
   });
+  const sinError = async q => assert.equal(await p.locator('main .error').count(), 0, q);
+  const conError = async q => assert.equal(await p.locator('main .error').count(), 1, q);
+  await prueba('un valor no válido en un campo oculto o apagado no bloquea: tiempo medio y CPI', async () => {
+    await ve('sim-tiempo'); await p.locator('#c-tma-niv').selectOption('3'); await p.locator('#c-tma-t3').fill('abc'); await conError('L3 visible'); await p.locator('#c-tma-niv').selectOption('2'); await sinError('L3 oculta');
+    assert.equal(await p.locator('#c-tma-t3').inputValue(), 'abc'); await p.locator('#c-tma-niv').selectOption('3'); await conError('L3 vuelve a verse');
+    await ve('sim-tiempo'); await p.locator('#c-cpi-alm').evaluate(e => { e.closest('details').open = true; }); await p.locator('#c-cpi-alm').fill('10'); await p.locator('#c-cpi-penE').fill('abc'); await conError('penE activa'); await p.locator('#c-cpi-alm').fill('0'); await sinError('penE apagada');
+    await ve('sim-tiempo'); await p.locator('#c-esc-bufer').check(); await p.locator('#c-esc-tBuf').evaluate(e => { e.closest('details').open = true; }); await p.locator('#c-esc-tBuf').fill('x'); await conError('búfer activo'); await p.locator('#c-esc-bufer').uncheck(); await sinError('sin búfer');
+  });
+  await prueba('en escrituras se apagan el tiempo del búfer y las líneas sucias cuando no cuentan', async () => {
+    await ve('sim-tiempo'); const est = async () => [await p.locator('#c-esc-tBuf').isDisabled(), await p.locator('#c-esc-sucias').isDisabled()];
+    assert.deepEqual(await est(), [true, true]); await p.locator('#c-esc-bufer').check(); assert.deepEqual(await est(), [false, true]);
+    await p.locator('#c-esc-politica').selectOption('wb'); assert.deepEqual(await est(), [true, false]); await p.locator('#c-esc-bufer').uncheck(); assert.deepEqual(await est(), [true, false]);
+  });
+  await prueba('un valor no válido en un campo oculto o apagado no bloquea: los demás simuladores', async () => {
+    await ve('sim-compilador'); await p.locator('#c-opt-que').selectOption('bloques'); await p.locator('#c-opt-bloque').fill('abc'); await conError('bloque visible'); await p.locator('#c-opt-que').selectOption('intercambio'); await sinError('bloque oculto');
+    await ve('sim-cache'); await p.locator('#c-cac-vias').selectOption('2'); await p.locator('#c-cac-reemplazo').selectOption('azar'); await p.locator('details.mas > summary').click(); await p.locator('#c-cac-semilla').fill('x'); await conError('semilla activa'); await p.locator('#c-cac-reemplazo').selectOption('lru'); await sinError('semilla apagada');
+    await ve('sim-bufer'); await p.locator('#c-buf-mezcla').check(); await p.locator('#c-buf-palabras').fill('x'); await conError('palabras activas'); await p.locator('#c-buf-mezcla').uncheck(); await sinError('palabras apagadas');
+    await ve('sim-bucles'); await p.locator('details.mas > summary').click(); await p.locator('#c-buc-base').fill('zzz'); await conError('base activa'); await p.locator('#arr-buc').fill('nube px:8 py:8 pz:8 masa:8 @0x2000'); await sinError('base apagada');
+  });
+  await prueba('un error en un parámetro plegado abre «Más parámetros»', async () => { await ve('sim-cache'); await p.locator('#c-cac-bits').evaluate(e => { e.value = '99'; e.dispatchEvent(new Event('input')); }); await conError('bits'); assert.ok(await p.locator('#c-cac-bits').isVisible()); });
+  await prueba('la nota del caso se quita al editar un valor y vuelve al pulsar el caso', async () => {
+    for (const [s, edita] of [['campos', () => p.locator('#c-dir-dir').fill('0x10')], ['cache', () => p.locator('#acc-cac').fill('R 0')], ['bucles', () => p.locator('#c-buc-N').fill('64')], ['bufer', () => p.locator('#ops-buf').fill('W 8')], ['compilador', () => p.locator('#c-opt-linea').fill('32')]]) {
+      await ve('sim-' + s); const n = p.locator('main .casos + p.nota').first(), antes = await n.innerText(); await edita(); assert.match(await n.innerText(), /Has cambiado el caso/, s);
+      await p.locator('main .casos button').first().click(); assert.equal(await n.innerText(), antes, s);
+    }
+  });
+  await prueba('write-through: la nota y las cifras dicen lo mismo', async () => { await ve('sim-cache'); for (const [n, esc] of [['Write-back', 16], ['Write-through', 32]]) { await caso(n); await fin(); const t = await p.locator('.cifras').innerText(); assert.match(t, /48\s+bytes leídos/); assert.match(t, new RegExp(esc + '\\s+bytes escritos')); } assert.match(await main(), /80 B frente a 64/); });
+  await prueba('compilador: cuando la transformación empeora lo dice', async () => { await ve('sim-compilador'); await caso('Fusión usando un solo campo'); await fin(); const t = await main(); assert.match(t, /×2\s+el doble de fallos/); assert.doesNotMatch(t, /veces menos fallos/); await caso('Intercambio de bucles'); await fin(); assert.match(await main(), /×16\s+veces menos fallos/); });
+  await prueba('avisos en dos tablas, y e42b sin «ojo con la solución oficial»', async () => {
+    await ve('avisos'); assert.deepEqual(await p.locator('main h2').allInnerTexts(), ['Soluciones oficiales que conviene revisar', 'Aclaraciones: no son errores', 'Suposiciones de los simuladores']);
+    const t = async i => p.locator('main table').nth(i).innerText();
+    for (const x of ['Junio 2026 · C9', 'Junio 2026 · C8', 'Enero 2026 · C8', 'Enero 2026 · C9', 'ej. 2', 'L4_2 · 10', 'recuadro de la TLB', '3 fallos y un acierto']) assert.ok((await t(0)).includes(x), x);
+    for (const x of ['E4_2 · ej. 2.3', 'L4_4 · 5', 'L4_4 · 7', 'Junio 2026 · C2']) { assert.ok((await t(1)).includes(x), x); assert.ok(!(await t(0)).includes(x), x); }
+    const sol = async id => { await ve('ejercicios'); const a = p.locator('#ej-' + id); await a.getByRole('button', { name: 'Ver la solución' }).click(); return { n: await a.locator('.aviso').count(), t: await a.locator('.sol').innerText() }; };
+    const b = await sol('e42b'); assert.equal(b.n, 0); assert.match(b.t, /2,4 ns[\s\S]*3,36 ns/);
+    assert.match((await sol('ene26c8')).t, /Total de fallos L2 = 1024/); assert.match((await sol('jun26c9')).t, /3\/4/);
+    const e = await sol('e43b'); for (const x of ['13/32', '5/64', '27/56', '5/27', 'escribe qué accesos cuentas']) assert.ok(e.t.includes(x), x); assert.ok(!e.t.includes('que hacía falta'));
+    assert.match((await sol('e44b')).t, /boletín resuelto de recorridos de código/);
+  });
+  await prueba('e41c acepta la etiqueta en hexadecimal y en binario', async () => { await ve('ejercicios'); for (const v of ['935', '3A7', '0x3A7', '001110100111', '0011 1010 0111']) { await p.locator('#r-e41c-2').fill(v); await p.locator('#ej-e41c').getByRole('button', { name: 'Corregir' }).click(); assert.equal(await p.locator('#r-e41c-2 ~ small').innerText(), 'Correcto', v); } await p.locator('#r-e41c-2').fill('3A6'); await p.locator('#ej-e41c').getByRole('button', { name: 'Corregir' }).click(); assert.equal(await p.locator('#r-e41c-2 ~ small').innerText(), 'Revisa este valor'); });
+  await prueba('los códigos usan nombres propios y el simulador también', async () => {
+    await ve('ejercicios'); for (const x of (await p.getByRole('button', { name: 'Ver la solución' }).all()).reverse()) await x.click(); const t = await main();
+    assert.doesNotMatch(t, /struct point|struct entry|struct pixel|maxdist|double a\[max\]|void f\(/); for (const x of ['struct Particula', 'struct Canal', 'struct Tono', 'void acumula']) assert.ok(t.includes(x), x);
+    await ve('sim-compilador'); for (const [c, re] of [['Fusión de arrays, L1 directa', /struct Ficha/], ['Fusión de bucles', /int area\[32\]/], ['Acceso por bloques', /acc \+= izq\[i\]\[k\] \* der\[k\]\[j\]/], ['Intercambio de bucles', /img\[fil\]\[col\]/]]) { await caso(c); assert.match((await p.locator('main pre').allInnerTexts()).join('\n'), re, c); }
+  });
+  await prueba('huecos: sinónimos de la revisión', async () => {
+    for (const [u, sol, vals] of [[5, 'esperar', ['pararse', 'detenerse']], [5, 'RAW', ['lectura después de escritura']], [6, 'mucho', ['bastante', 'notablemente']], [12, 'juntos', ['al mismo tiempo', 'simultáneamente']], [12, 'algunos', ['unos', 'pocos', 'varios']]]) for (const v of vals) {
+      await ve('teoria-' + u); await p.getByRole('button', { name: 'Repaso' }).click();
+      const k = await p.evaluate(([i, s]) => AE.teoria04[i].bloques.flatMap(b => [...b.f, ...(b.ojo ? [b.ojo] : [])]).flatMap(f => [...f[0].matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1].split('|')[0])).indexOf(s), [u - 1, sol]);
+      assert.ok(k >= 0, sol); await p.locator('.hueco input').nth(k).fill(v); await p.keyboard.press('Enter'); assert.equal(await p.locator('.hueco.ok').count(), 1, `${sol}: ${v}`);
+    }
+    await p.getByRole('button', { name: 'Estudio' }).click();
+  });
+  await prueba('teoría añadida y deducción marcada', async () => { const t = []; for (const u of [1, 8, 9, 10]) { await ve('teoria-' + u); t.push(await main()); } assert.match(t[0], /suele tener más vías/); assert.match(t[1], /Deducción: para que funcione/); assert.match(t[2], /alargan la latencia de cada acceso/); assert.match(t[2], /anotar las peticiones pendientes/); assert.match(t[3], /Comparar las direcciones tiene un coste/); });
   await prueba('las rutas de los ejercicios desde Avisos llevan al ejercicio', async () => { await ve('avisos'); const hs = await p.locator('main td a').evaluateAll(a => a.map(x => x.getAttribute('href'))); assert.ok(hs.length >= 6); for (const x of hs) { await ve(x.slice(1)); assert.equal(await p.locator('#ej-' + x.split('-')[1]).count(), 1, x); } });
   await prueba('todos los ejercicios: la respuesta esperada se da por buena y la solución se abre', async () => {
     await p.goto(base + '/index.html'); await p.evaluate(() => localStorage.clear()); await ve('ejercicios'); const n = await p.locator('.ejer').count(); assert.equal(n, 19);

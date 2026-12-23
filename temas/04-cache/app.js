@@ -40,22 +40,28 @@
     const c = h('div'); el.append(c); AE.centrar(el); return AE.sims04[id](c);
   }
   const AVISOS = [
-    ['Junio 2026 · C9', 'Da L2 = 1/4 y global = 3/128. Las tres líneas que fallan en L1 tampoco están en L2: L2 = 1 y global = 3/32.', 'Alta', 'jun26c9'],
+    ['Junio 2026 · C9', 'Da L2 = 1/4 y global = 3/128. Las tres líneas que fallan en L1 tampoco están en L2: L2 = 1 y global = 3/32. La propia solución cuenta «3 fallos y un acierto de escritura»: con ese recuento la tasa de fallos sería 3/4, y 1/4 es la de aciertos.', 'Alta', 'jun26c9'],
     ['Junio 2026 · C8', 'Dice que en L2 hay «6 de vía». Son 10 bits de índice. El resultado, 24 bits de etiqueta, es correcto.', 'Alta', 'jun26c8'],
+    ['Enero 2026 · C8 y boletín de recorridos de código · ej. 1', 'En el segundo bucle escribe «Total de fallos L2 = 1024», pero esos fallos son de L1. En L2 son todo aciertos, como dice la propia solución después.', 'Alta', 'ene26c8'],
     ['Enero 2026 · C9', 'Dice que la «tasa de aciertos global» sigue en 1/8. Es la tasa de fallos.', 'Alta', 'ene26c9'],
-    ['E4_4 · ej. 2 (boletín de recorridos de código)', 'El código «transformado» es el mismo que el del enunciado. Falta el cambio a estructura de arrays.', 'Alta', 'e44b'],
-    ['E4_2 · ej. 2.3', 'El tiempo de 2,4 ns solo cuenta L1 y L2. Con los accesos a memoria serían 3,36 ns.', 'Media: depende de qué se pida', 'e42b'],
-    ['L4_2 · 10', 'Una casilla de la figura rotula la etiqueta de L1 con 43 bits. Con 41 bits físicos, 7 de índice y 6 de desplazamiento son 28, como dice la casilla de al lado.', 'Alta', null],
-    ['L4_4 · 5', 'En la versión linealizada no se ve cómo el camino de SALTO vuelve a la suma y el producto. Para hacer lo mismo que la primera versión falta un salto de vuelta.', 'Media: el fragmento puede estar recortado', null],
-    ['L4_4 · 7', 'Dice que en C «recorrer columnas primero» da accesos contiguos. Se refiere a que el bucle interno recorra las columnas, como en su código.', 'Media: es la redacción', null],
-    ['Junio 2026 · C2', 'La respuesta es correcta, pero desde Valgrind 3.21 hace falta además --cache-sim=yes para simular las cachés. Comprobado con la versión 3.22.', 'No es un error: ha cambiado la herramienta', 'jun26c2'],
+    ['Boletín de recorridos de código · ej. 2', 'El código «transformado» es el mismo que el del enunciado. Falta el cambio a estructura de arrays.', 'Alta', 'e44b'],
+    ['L4_2 · 10', 'Una casilla de la figura rotula la etiqueta de L1 con 43 bits. Con 41 bits físicos, 7 de índice y 6 de desplazamiento son 28, que es lo que pone la casilla de la etiqueta de L1 en el recuadro de la TLB.', 'Alta', null],
   ];
+  const ACLARACIONES = [
+    ['E4_2 · ej. 2.3', 'Los 2,40 ns son correctos para «dicho subsistema», L1 y L2. El tiempo medio de acceso completo, con la memoria, es 3,36 ns. Deja escrito cuál calculas.', 'e42b'],
+    ['L4_4 · 5', 'El código linealizado es un fragmento: no se ve cómo el camino de SALTO vuelve a la suma y el producto. En un programa completo hace falta ese salto de vuelta.', null],
+    ['L4_4 · 7', '«Recorrer columnas primero» quiere decir que el bucle interno recorre las columnas, como en el código de la diapositiva.', null],
+    ['Junio 2026 · C2', 'La respuesta es correcta. Desde Valgrind 3.21 hace falta además --cache-sim=yes para simular las cachés, porque ha cambiado la herramienta. Comprobado con la versión 3.22.', 'jun26c2'],
+  ];
+  const donde = (t, id) => h('div', h('b', t), id && h('div', h('a', { href: '#ejercicios-' + id }, 'Ver ejercicio')));
   function avisos(el) {
     AE.poner(el, h('h2', 'Soluciones oficiales que conviene revisar'), h('p', 'Al recalcular el material han aparecido estas diferencias. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
-      AE.tabla(['Dónde', 'Qué pasa', 'Seguridad'], AVISOS.map(a => [h('div', h('b', a[0]), a[3] && h('div', h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio'))), a[1], a[2]])),
+      AE.tabla(['Dónde', 'Qué pasa', 'Seguridad'], AVISOS.map(a => [donde(a[0], a[3]), a[1], a[2]])),
+      h('h2', { style: 'margin-top:44px' }, 'Aclaraciones: no son errores'), h('p', 'Cosas que conviene tener presentes para no perder puntos.'),
+      AE.tabla(['Dónde', 'Qué hay que saber'], ACLARACIONES.map(a => [donde(a[0], a[2]), a[1]])),
       h('h2', { style: 'margin-top:44px' }, 'Suposiciones de los simuladores'),
       h('ul', [
-        'Las cachés empiezan vacías. Las variables sueltas (i, s, max) están en registros.',
+        'Las cachés empiezan vacías. Las variables sueltas (índices, totales y tamaños) están en registros.',
         'Clase de fallo: obligatorio si el bloque nunca había estado en la caché; de conflicto si una totalmente asociativa LRU del mismo tamaño habría acertado; si no, de capacidad.',
         'En L1 y L2, un acceso a L2 es un fallo de L1. Las víctimas sucias se cuentan aparte y no cambian qué guarda L2.',
         'L1 y L2 son independientes: que L2 expulse una línea no la quita de L1.',
