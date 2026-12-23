@@ -20,8 +20,10 @@
         for (const { c, inp, l, s } of xs) {
           const v = inp.value.trim();
           if (!v) { l.className = ''; s.textContent = 'Sin responder'; continue; }
-          const n = [v, v.replace(/\s*[a-zµ]+\.?$/i, ''), /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v].map(AE.num); // «16 ns» y «2.501» también valen
-          const cerca = r => n.some(x => Number.isFinite(x) && AE.igual(x, r, c.tol == null ? 0.01 : c.tol));
+          const sin = v.replace(/\s*([a-zµ]+\.?|[€$])$/i, ''); // «16 ns», «2.501» y «28.650 €» también valen
+          const n = [v, sin, /^\d{1,3}(\.\d{3})+$/.test(sin) ? sin.replace(/\./g, '') : sin].map(AE.num);
+          const uno = c.u === '%' && !/%/.test(v) ? n.filter(x => Math.abs(x) <= 1).map(x => 100 * x) : []; // en una casilla de %, 1/6 vale por 16,7
+          const cerca = r => n.some(x => Number.isFinite(x) && AE.igual(x, r, c.tol == null ? 0.01 : c.tol)) || (Math.abs(r) > 1 && uno.some(x => AE.igual(x, r, c.tol == null ? 0.01 : c.tol)));
           const bien = c.op ? v === String(c.r) : typeof c.r === 'number' ? (cerca(c.r) || (/%/.test(v) && c.u !== '%' && AE.igual(n[0] / 100, c.r, c.tol || 0.01))) : [].concat(c.r).some(r => (c.norma || AE.norma)(r) === (c.norma || AE.norma)(v));
           const oficial = !bien && c.oficial != null && cerca(c.oficial);
           l.className = bien || oficial ? 'si' : 'no'; s.textContent = bien ? 'Correcto' : oficial ? 'Es lo que pone la solución oficial. Lee el aviso.' : 'Revisa este valor'; ok += bien || oficial;
