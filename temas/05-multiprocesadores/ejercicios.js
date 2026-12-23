@@ -39,8 +39,8 @@
     const grafo = id => () => { const R = oa(id); return S.grafo(R, R.ub ? R.ejecCarrera : R.salidas[0].ejec); };
     const relaciones = id => () => { const R = oa(id), r = S.relaciones(R, R.ub ? R.ejecCarrera : R.salidas[0].ejec); return h('ul', r.sw.map(s => h('li', s)), r.pares.map(p => h('li', p.txt))); };
 
-    const F25 = 'std::atomic<int> a = 0, b = 0;\nint c = 0;\n\nvoid f1() {\n  c = 1;\n  a.store(1, std::memory_order_relaxed);\n  b.store(2, std::memory_order_relaxed);\n}\nvoid f2() {\n  while (b.load(std::memory_order_relaxed) != 2) {}\n  c = 2;\n  while (a.load(std::memory_order_relaxed) != 1) {}\n  b.store(3, std::memory_order_relaxed);\n}\nvoid f3() {\n  while (b.load(std::memory_order_relaxed) != 3) {}\n  std::cout << a << ", " << b << ", " << c;\n}';
-    const P4 = 'std::atomic<bool> val1 = false, val2 = false;\nstd::atomic<int> count = 0;\n\nhilo 1:  val1.store(true, std::memory_order_seq_cst);\n         val2.store(true, std::memory_order_seq_cst);\n\nhilo 2:  while (!val2.load(std::memory_order_seq_cst)) {}\n         if (val1.load(std::memory_order_seq_cst)) { ++count; }\n\nmain:    join de los dos; std::cout << count;';
+    const F25 = '// rlx = std::memory_order_relaxed\nstd::atomic<int> x = 0, paso = 0; // a y b\nint dato = 0;                     // c\n\nhilo A:  dato = 1;\n         x.store(1, rlx);\n         paso.store(2, rlx);\nhilo B:  while (paso.load(rlx) != 2) {}\n         dato = 2;\n         while (x.load(rlx) != 1) {}\n         paso.store(3, rlx);\nhilo C:  while (paso.load(rlx) != 3) {}\n         std::cout << x << paso << dato;';
+    const P4 = '// sc = std::memory_order_seq_cst\nstd::atomic<bool> dato = false,\n                  listo = false; // val1, val2\nstd::atomic<int> veces = 0;      // count\n\nhilo 1:  dato.store(true, sc);\n         listo.store(true, sc);\nhilo 2:  while (!listo.load(sc)) {}\n         if (dato.load(sc)) { ++veces; }\nmain:    join; std::cout << veces;';
 
     return [
       /* ── Coherencia ── */
@@ -98,7 +98,7 @@
         sol: ['Coherencia: qué pasa con las lecturas y escrituras de una sola posición. Consistencia: cómo se ordenan los accesos a posiciones distintas.', 'En orden débil: lo anterior termina antes de sincronizar, lo posterior espera y las sincronizaciones van en orden.', 'El procesador lleva la cuenta de las operaciones de datos pendientes. La sincronización espera a que la cuenta sea cero.'] },
 
       { id: 'e53e2', tipo: 'Consistencia', t: '¿Pueden los dos leer el valor inicial?', fte: 'E5_3 · ej. 2',
-        enun: ['x e y son atómicas y valen 0. Dos hilos ejecutan:', pre('hilo 1: atomic_store(&x, 1);      hilo 2: atomic_store(&y, 1);\n        r1 = atomic_load(&x);             r3 = atomic_load(&y);\n        r2 = atomic_load(&y);             r4 = atomic_load(&x);'), 'Trata cada apartado como la máquina de ese modelo, con accesos normales. El boletín escribe z en la última lectura: es x.'],
+        enun: ['x e y son atómicas y valen 0. Dos hilos ejecutan:', pre('hilo 1          hilo 2\nx = 1           y = 1\nr1 = x          r3 = y\nr2 = y          r4 = x'), 'Trata cada apartado como la máquina de ese modelo, con accesos normales. El boletín escribe z en la última lectura: es x.'],
         campos: [sel('Con consistencia secuencial, ¿r2 = r4 = 0?', ['No es posible', 'Es posible'], 1), num('Parejas (r2, r4) distintas en secuencial', pares('sc').length), sel('Con processor consistency, ¿r2 = r4 = 0?', ['No es posible', 'Es posible'], 2), num('Parejas (r2, r4) distintas en processor', pares('pc').length),
           sel('En weak, ¿dónde va el SYNC para impedir (0, 0)?', ['Antes de cada escritura', 'En cada hilo, justo antes de leer la otra variable', 'Solo en el hilo 1'], 2), sel('¿Se puede garantizar r2 = r4 = 1 solo con SYNC?', ['No', 'Sí'], 1, 2)],
         pistas: ['Un SYNC ordena los accesos de su hilo. No espera al otro hilo.', 'El hilo 1 puede ejecutarse entero antes de que empiece el 2.'],
@@ -115,7 +115,7 @@
         aviso: 'La figura del apartado 2 pone «70B» junto al primer t&s del hilo 2. Es un resto del apartado 1: son 66 + 64 = 130 B.' },
 
       { id: 'e54e2', tipo: 'Cerrojos', t: 'Test-and-test-and-set con tres hilos', fte: 'E5_4 · ej. 2',
-        enun: ['Tres hilos usan este cerrojo con MSI. Fallo: 2 B más bloque de 64 B. Invalidación: 4 B.', pre('lock:    while (LOAD(lock) == 1) {}\n         if (TEST&SET(lock) != 0) goto lock;\nunlock:  STORE(lock, 0)')],
+        enun: ['Tres hilos usan este cerrojo con MSI. Fallo: 2 B más bloque de 64 B. Invalidación: 4 B.', pre('entrar:  do { while (leer(m) == 1) {} }\n         while (test_and_set(m) != 0);\nsalir:   escribir(m, 0);')],
         campos: [num('Carga con fallo de caché', 66, 'B'), num('t&s con la línea compartida (acierta en S)', 4, 'B'), num('Cada carga de quien ya tiene la línea en S', 0, 'B'), num('unlock del hilo 1 si su copia está invalidada', 70, 'B'), num('t&s con la línea invalidada por el t&s de otro', 70, 'B'),
           sel('Mientras hay un hilo dentro, los otros dos', ['leen su copia sin tráfico', 'se invalidan en cada vuelta', 'quedan suspendidos'], 1)],
         pistas: ['Las lecturas pueden compartir la línea; los t&s no.'],
@@ -129,21 +129,21 @@
         sol: ['Dos contadores: adquisición reparte turnos y liberación dice a quién le toca.', pre('lock:   mia = adq.fetch_add(1);\n        while (lib.load() != mia) {}\nunlock: lib.fetch_add(1);'), 'Los tres primeros reciben 0, 1 y 2. Entran en orden FIFO.', sim('cerrojos')] },
 
       { id: 'jun25p5', tipo: 'Cerrojos', t: 'Encuentra el error: cerrojo con fetch_add', fte: 'Junio 2025 · P5', puntos: 1,
-        enun: ['El examen pide escribir un cerrojo con captar-y-sumar. Aquí tienes la solución oficial para analizarla. k empieza en 0.', pre('void lock()   { while (k.fetch_add(1) == 1) {} }\nvoid unlock() { k.store(0); }'), 'H1 hace lock y se queda dentro. Después H2 hace lock.'],
+        enun: ['El examen pide escribir un cerrojo con captar-y-sumar. Analiza este, que repite la condición de la solución oficial. c empieza en 0.', pre('void entrar() { while (c.fetch_add(1) == 1) {} }\nvoid salir()  { c.store(0); }'), 'H1 llama a entrar() y se queda dentro. Después lo llama H2.'],
         campos: [num('Valor que recibe H2 en su primer intento', 1), num('Valor que recibe H2 en su segundo intento', 2), num('Hilos dentro de la sección crítica tras ese intento', cerr({ tipo: 'famal', hilos: 2 }).maxDentro),
-          sel('Condición correcta del while', ['k.fetch_add(1) == 0', 'k.fetch_add(1) != 0', 'k.fetch_add(1) > 1'], 2), sel('unlock() correcto', ['k.fetch_add(1)', 'k.store(0)', 'k.store(1)'], 2)],
+          sel('Condición correcta del while', ['c.fetch_add(1) == 0', 'c.fetch_add(1) != 0', 'c.fetch_add(1) > 1'], 2), sel('salir() correcto', ['c.fetch_add(1)', 'c.store(0)', 'c.store(1)'], 2)],
         pistas: ['El bucle repite mientras la condición sea cierta.'],
-        sol: ['H1 recibe 0: 0 ≠ 1, entra. k pasa a 1.', 'H2 recibe 1 y repite. k pasa a 2. En el segundo intento recibe 2: 2 ≠ 1, así que sale del bucle y entra con H1 dentro.', 'Con `!= 0` repite mientras alguien haya pasado antes. unlock con store(0) es correcto.', sim('cerrojos', 'Verlo paso a paso')],
+        sol: ['H1 recibe 0: 0 ≠ 1, entra. c pasa a 1.', 'H2 recibe 1 y repite. c pasa a 2. En el segundo intento recibe 2: 2 ≠ 1, así que sale del bucle y entra con H1 dentro.', 'Con `!= 0` repite mientras alguien haya pasado antes. salir con store(0) es correcto.', sim('cerrojos', 'Verlo paso a paso')],
         aviso: 'La solución oficial compara con `== 1` y deja entrar a dos hilos.' },
 
       { id: 'jun26c13', tipo: 'Cerrojos', t: 'El mismo spinlock con un entero y fetch_or', fte: 'Junio 2026 · C13', puntos: 1,
-        enun: ['Se sustituye un atomic_flag por std::atomic<int> value_{0}. Completa el cerrojo.', pre('void lock()   { while (/* A */) {} }\nvoid unlock() { /* B */ }')],
-        campos: [sel('A', ['value_.fetch_or(0)', 'value_.fetch_or(1)', 'value_.fetch_and(1)', '!value_.fetch_or(1)'], 2), sel('B', ['value_.store(0)', 'value_.fetch_or(0)', 'value_.store(1)'], 1),
-          num('Qué devuelve A si el cerrojo está cogido', 1), num('value_ tras tres intentos fallidos', 1), sel('Orden de memoria si no se escribe ninguno', ['relaxed', 'acquire', 'seq_cst'], 3)],
-        sol: ['fetch_or(1) devuelve el valor anterior y deja un 1. Devuelve 0 solo a quien lo encuentra libre.', 'OR con 1 no hace crecer el valor: a diferencia de fetch_add, siempre queda en 1.', 'unlock escribe 0. Sin orden explícito las dos son seq_cst. Bastaría acquire en lock y release en unlock.'] },
+        enun: ['Se quiere hacer un spinlock con std::atomic<int> m{0} en vez de atomic_flag. Complétalo.', pre('void entrar() { while (/* A */) {} }\nvoid salir()  { /* B */ }')],
+        campos: [sel('A', ['m.fetch_or(0)', 'm.fetch_or(1)', 'm.fetch_and(1)', '!m.fetch_or(1)'], 2), sel('B', ['m.store(0)', 'm.fetch_or(0)', 'm.store(1)'], 1),
+          num('Qué devuelve A si el cerrojo está cogido', 1), num('m tras tres intentos fallidos', 1), sel('Orden de memoria si no se escribe ninguno', ['relaxed', 'acquire', 'seq_cst'], 3)],
+        sol: ['fetch_or(1) devuelve el valor anterior y deja un 1. Devuelve 0 solo a quien lo encuentra libre.', 'OR con 1 no hace crecer el valor: a diferencia de fetch_add, siempre queda en 1.', 'salir escribe 0. Sin orden explícito las dos son seq_cst. Bastaría acquire al entrar y release al salir.'] },
 
       { id: 'ene26c12', tipo: 'Cerrojos', t: 'Órdenes de memoria de un spinlock', fte: 'Enero 2025 · C6 y Enero 2026 · C12', puntos: 1,
-        enun: ['Completa el cerrojo para que sea correcto y lo más barato posible.', pre('void lock() {\n  while (flag_.test_and_set(std::memory_order_XXXX)) {\n    flag_.wait(true, std::memory_order_relaxed);\n  }\n}\nvoid unlock() {\n  flag_.clear(std::memory_order_YYYY);\n  flag_.ZZZZ();\n}')],
+        enun: ['Completa el cerrojo para que sea correcto y lo más barato posible.', pre('std::atomic_flag f;\n\nvoid entrar() {\n  while (f.test_and_set(std::memory_order_XXXX))\n    f.wait(true, std::memory_order_relaxed);\n}\nvoid salir() {\n  f.clear(std::memory_order_YYYY);\n  f.ZZZZ();\n}')],
         campos: [sel('XXXX', ['acquire', 'release', 'acq_rel', 'relaxed', 'seq_cst'], 1, 3), sel('YYYY', ['acquire', 'release', 'acq_rel', 'relaxed', 'seq_cst'], 2), sel('ZZZZ', ['wait', 'notify_one', 'test'], 2),
           sel('Si clear fuera relaxed', ['no habría sincroniza-con con el siguiente lock', 'wait no despertaría nunca', 'no compilaría'], 1), sel('Con todo en seq_cst', ['deja de ser correcto', 'sigue siendo correcto', 'solo vale con dos hilos'], 2),
           sel('Enero 2025: en vez de wait, se espera con', ['test(relaxed)', 'clear(relaxed)', 'test_and_set(relaxed)'], 1)],
@@ -159,50 +159,50 @@
 
       { id: 'e55e1', tipo: 'Atómicos y orden', t: 'Diagrama de relaciones: val1, val2 y count', fte: 'Junio 2025 · P4 a y E5_5 ej. 1', puntos: 0.5,
         enun: ['Analiza este programa.', pre(P4)],
-        campos: [sel('val1.store respecto a val2.store', ['ocurre antes', 'sincroniza-con', 'no hay relación'], 1), sel('val2.store(true) respecto al load que lee true', ['ordenado antes en el mismo hilo', 'sincroniza-con', 'no hay relación'], 2),
-          sel('val1.store respecto a val1.load del hilo 2', ['ocurre antes', 'no están ordenadas', 'ocurre después'], 1), num('Qué imprime', 1)],
+        campos: [sel('dato.store respecto a listo.store', ['ocurre antes', 'sincroniza-con', 'no hay relación'], 1), sel('listo.store(true) respecto al load que lee true', ['ordenado antes en el mismo hilo', 'sincroniza-con', 'no hay relación'], 2),
+          sel('dato.store respecto a dato.load del hilo 2', ['ocurre antes', 'no están ordenadas', 'ocurre después'], 1), num('Qué imprime', 1)],
         pistas: ['Encadena: orden en el hilo, sincroniza-con, orden en el otro hilo.'],
-        sol: [grafo('e55'), 'val1.store ocurre antes que val2.store, que sincroniza-con la lectura de val2, que ocurre antes que la de val1. Por tanto val1 se lee true y count vale 1.', sim('ocurre')] },
+        sol: [grafo('e55'), 'dato.store ocurre antes que listo.store, que sincroniza-con la lectura de listo, que ocurre antes que la de dato. Por tanto dato se lee true y veces vale 1.', sim('ocurre')] },
 
       { id: 'jun25p4b', tipo: 'Atómicos y orden', t: 'Relajar todo lo posible sin cambiar el resultado', fte: 'Junio 2025 · P4 b', puntos: 1.5,
         enun: ['El examen pide reescribir el programa. Aquí eliges el orden de cada operación. Tiene que seguir imprimiendo 1.', pre(P4)],
-        campos: [sel('val1.store', ['relaxed', 'release', 'acquire', 'seq_cst'], 1), sel('val2.store', ['relaxed', 'release', 'acquire', 'seq_cst'], 2), sel('val2.load', ['relaxed', 'release', 'acquire', 'seq_cst'], 3),
-          sel('val1.load', ['relaxed', 'release', 'acquire', 'seq_cst'], 1), sel('El incremento de count', ['relaxed', 'release', 'acquire', 'seq_cst'], 1, 4)],
+        campos: [sel('dato.store', ['relaxed', 'release', 'acquire', 'seq_cst'], 1), sel('listo.store', ['relaxed', 'release', 'acquire', 'seq_cst'], 2), sel('listo.load', ['relaxed', 'release', 'acquire', 'seq_cst'], 3),
+          sel('dato.load', ['relaxed', 'release', 'acquire', 'seq_cst'], 1), sel('El incremento de veces', ['relaxed', 'release', 'acquire', 'seq_cst'], 1, 4)],
         pistas: ['Solo una pareja necesita sincronizar.', 'join ya ordena todo lo del hilo antes de lo que hace main.'],
-        sol: ['val2 lleva release al escribir y acquire al leer. val1 puede ser relaxed: viaja detrás de val2.', 'count solo lo lee main después de join, y join sincroniza. fetch_add puede ser relaxed.', grafo('jun25b'), sim('ocurre')],
-        aviso: 'La solución oficial deja `++count`, que es un incremento seq_cst. Es correcto, pero no es lo más relajado posible: `count.fetch_add(1, std::memory_order_relaxed)` da el mismo resultado.' },
+        sol: ['listo lleva release al escribir y acquire al leer. dato puede ser relaxed: viaja detrás de listo.', 'veces solo lo lee main después de join, y join sincroniza. fetch_add puede ser relaxed.', grafo('jun25b'), sim('ocurre')],
+        aviso: 'La solución oficial deja el incremento del contador con `++`, que es seq_cst. Es correcto, pero no es lo más relajado posible: `veces.fetch_add(1, std::memory_order_relaxed)` da el mismo resultado.' },
 
       { id: 'e55e2', tipo: 'Atómicos y orden', t: 'Tres hilos encadenados', fte: 'E5_5 · ej. 2',
-        enun: ['a y b son atomic_int a 0. Tres funciones en tres hilos:', pre('f1: atomic_store(&a, 1);\n    atomic_store(&b, 2);\nf2: while (atomic_load(&b) != 2) {}\n    while (atomic_load(&a) != 1) {}\n    atomic_store(&b, 3);\nf3: while (atomic_load(&b) != 3) {}\n    printf("%d, %d\\n", atomic_load(&a), atomic_load(&b));')],
-        campos: [sel('Salida (a, b)', ['1, 3', '1, 2', '0, 3', 'no se puede asegurar'], 1, 2), sel('El bucle de f3 se sincroniza con', ['atomic_store(&b, 2) de f1', 'atomic_store(&b, 3) de f2', 'atomic_store(&a, 1) de f1'], 2), sel('atomic_store(&a, 1) respecto a la lectura de a en f3', ['ocurre antes', 'no están ordenadas'], 1)],
-        sol: [grafo('e55b'), 'b = 3 solo se escribe después de ver a = 1. Quien lee b = 3 ve también a = 1. La salida es 1, 3.', sim('ocurre')],
-        aviso: 'Una versión antigua del boletín dice (1, 2). Para salir del bucle, f3 tiene que leer b = 3, y nadie vuelve a escribir 2.' },
+        enun: ['x y paso son atómicos y valen 0 (a y b en el boletín). Tres hilos:', pre('hilo A:  x.store(1);  paso.store(2);\nhilo B:  while (paso.load() != 2) {}\n         while (x.load() != 1) {}\n         paso.store(3);\nhilo C:  while (paso.load() != 3) {}\n         imprimir(x.load(), paso.load());')],
+        campos: [sel('Salida (x, paso)', ['1, 3', '1, 2', '0, 3', 'no se puede asegurar'], 1, 2), sel('El bucle del hilo C se sincroniza con', ['paso.store(2) del hilo A', 'paso.store(3) del hilo B', 'x.store(1) del hilo A'], 2), sel('x.store(1) respecto a la lectura de x en el hilo C', ['ocurre antes', 'no están ordenadas'], 1)],
+        sol: [grafo('e55b'), 'paso = 3 solo se escribe después de ver x = 1. Quien lee paso = 3 ve también x = 1. La salida es 1, 3.', sim('ocurre')],
+        aviso: 'Una versión antigua del boletín dice (1, 2). Para salir del bucle, el hilo C tiene que leer paso = 3, y nadie vuelve a escribir 2.' },
 
       { id: 'e53e1', tipo: 'Atómicos y orden', t: '¿Qué imprime? Publicar antes de terminar', fte: 'E5_3 · ej. 1',
-        enun: ['f y g corren en hilos distintos.', pre('int x = 0, z = 0;\natomic_int n = 0;\n\nvoid f(void) { x = 42; atomic_store(&n, 1); z = 21; }\nvoid g(void) { while (n < 1) { sleep(1); }\n               printf("z = %d, x = %d\\n", z, x); }')],
-        campos: [sel('Leer n con while (n < 1) en C11', ['es una lectura atómica seq_cst', 'no es atómica y el valor queda indefinido'], 1, 2), sel('Variable con carrera de datos', ['x', 'z', 'n'], 2), sel('Qué se puede asegurar de la salida', ['z = 21, x = 42', 'z = 0, x = 42', 'nada'], 3),
-          sel('Arreglo que vale', ['declarar z volatile', 'escribir z antes del atomic_store', 'añadir un sleep antes de imprimir'], 2), num('z que se imprime con el arreglo', 21)],
+        enun: ['Dos hilos comparten un dato, un extra y una señal atómica (x, z y n en el boletín).', pre('int dato = 0, extra = 0;\natomic_int listo = 0;\n\nescritor:  dato = 5;  atomic_store(&listo, 1);  extra = 8;\nlector:    while (listo < 1) { sleep(1); }\n           imprimir(extra, dato);')],
+        campos: [sel('Leer listo con while (listo < 1) en C11', ['es una lectura atómica seq_cst', 'no es atómica y el valor queda indefinido'], 1, 2), sel('Variable con carrera de datos', ['dato', 'extra', 'listo'], 2), sel('Qué se puede asegurar de la salida', ['extra = 8, dato = 5', 'extra = 0, dato = 5', 'nada'], 3),
+          sel('Arreglo que vale', ['declarar extra volatile', 'escribir extra antes del atomic_store', 'añadir un sleep antes de imprimir'], 2), num('extra que se imprime con el arreglo', 8)],
         pistas: ['En C11, leer un atomic_int por su nombre ya es una operación atómica.'],
-        sol: ['z se escribe después de publicar n. g puede leer z a la vez: carrera de datos y comportamiento indefinido.', 'x se escribe antes de publicar, así que no tiene carrera.', 'Con z = 21 antes del store, la salida es z = 21, x = 42.', relaciones('e531')],
-        aviso: 'La solución dice que hay dos errores y que el primero es leer n sin atomic_load. En C11 leer un atomic_int por su nombre es atómico y seq_cst. El único error es la carrera sobre z.' },
+        sol: ['extra se escribe después de publicar listo. El lector puede leerla a la vez: carrera de datos y comportamiento indefinido.', 'dato se escribe antes de publicar, así que no tiene carrera.', 'Con extra = 8 antes del store, la salida es extra = 8, dato = 5.', relaciones('e531')],
+        aviso: 'La solución dice que hay dos errores y que el primero es leer la señal sin atomic_load. En C11 leer un atomic_int por su nombre es atómico y seq_cst. El único error es la carrera sobre extra (z en el boletín).' },
 
       { id: 'ene26c13', tipo: 'Atómicos y orden', t: 'Lo mismo en C++, con órdenes explícitos', fte: 'Enero 2026 · C13', puntos: 1,
-        enun: ['f y g corren en hilos distintos.', pre('int x{0}, z{0};\nstd::atomic<int> n{0};\n\nvoid f() { x = 42;\n           n.store(1, std::memory_order_release);\n           z = 21; }\nvoid g() { while (n.load(std::memory_order_acquire) < 1) {}\n           std::cout << "z = " << z << ", x = " << x; }')],
-        campos: [sel('¿Qué imprime?', ['z = 21, x = 42', 'z = 0, x = 42', 'no se puede asegurar nada'], 3), sel('¿Y con todo en seq_cst?', ['z = 21, x = 42', 'sigue sin poderse asegurar nada', 'z = 0, x = 42'], 2), sel('¿El acceso a x tiene carrera?', ['Sí', 'No'], 2)],
-        sol: [grafo('ene26'), 'x = 42 va antes del release: ocurre antes que la lectura de x. z = 21 va después y no tiene relación con la lectura de z.', 'Cambiar el orden no mueve la escritura de z. La carrera sigue.', sim('ocurre')] },
+        enun: ['Dos hilos (en el examen las variables son x, z y n).', pre('// rel = memory_order_release\n// acq = memory_order_acquire\nint dato{0}, extra{0};\nstd::atomic<int> listo{0};\n\nescritor:  dato = 5;\n           listo.store(1, rel);\n           extra = 8;\nlector:    while (listo.load(acq) < 1) {}\n           std::cout << extra << dato;')],
+        campos: [sel('¿Qué imprime?', ['extra = 8, dato = 5', 'extra = 0, dato = 5', 'no se puede asegurar nada'], 3), sel('¿Y con todo en seq_cst?', ['extra = 8, dato = 5', 'sigue sin poderse asegurar nada', 'extra = 0, dato = 5'], 2), sel('¿El acceso a dato tiene carrera?', ['Sí', 'No'], 2)],
+        sol: [grafo('ene26'), 'dato = 5 va antes del release: ocurre antes que su lectura. extra = 8 va después y no tiene relación con la lectura de extra.', 'Cambiar el orden no mueve la escritura de extra. La carrera sigue.', sim('ocurre')] },
 
       { id: 'ene25p5', tipo: 'Atómicos y orden', t: 'Relajado, secuencial y adquisición-liberación', fte: 'Enero 2025 · P5', puntos: 1.75,
-        enun: ['f1, f2 y f3 corren en tres hilos.', pre(F25), 'a) Con todo relajado. b) Con todo en consistencia secuencial. c) Elige órdenes de adquisición/liberación que den la salida de b.'],
-        campos: [sel('a) Salida', ['1, 3, 2', '1, 3, 1', 'no se puede asegurar nada'], 3), sel('a) Motivo', ['carrera de datos sobre c', 'carrera de datos sobre a', 'un bucle no termina'], 1), sel('b) Salida', ['1, 3, 2', '1, 3, 1', 'no se puede asegurar nada'], 1),
+        enun: ['Tres hilos.', pre(F25), 'a) Con todo relajado. b) Con todo en consistencia secuencial. c) Elige órdenes de adquisición/liberación que den la salida de b.'],
+        campos: [sel('a) Salida', ['1, 3, 2', '1, 3, 1', 'no se puede asegurar nada'], 3), sel('a) Motivo', ['carrera de datos sobre dato', 'carrera de datos sobre x', 'un bucle no termina'], 1), sel('b) Salida', ['1, 3, 2', '1, 3, 1', 'no se puede asegurar nada'], 1),
           sel('c) Orden de las escrituras atómicas', ['relaxed', 'release', 'acquire'], 2), sel('c) Orden de las lecturas de los while', ['relaxed', 'release', 'acquire'], 3)],
-        pistas: ['c es una variable normal y la escriben dos hilos.'],
-        sol: ['a) Sin sincroniza-con, c = 1 y c = 2 no están ordenadas: carrera y comportamiento indefinido.', grafo('ene25a'), 'b) Cada while sincroniza con el store que lee. c = 1 ocurre antes que c = 2, y este antes que la impresión: 1, 3, 2.', grafo('ene25b'), 'c) release en los store y acquire en las lecturas da las mismas cadenas.', sim('ocurre')] },
+        pistas: ['dato es una variable normal y la escriben dos hilos.'],
+        sol: ['a) Sin sincroniza-con, dato = 1 y dato = 2 no están ordenadas: carrera y comportamiento indefinido.', grafo('ene25a'), 'b) Cada while sincroniza con el store que lee. dato = 1 ocurre antes que dato = 2, y este antes que la impresión: 1, 3, 2.', grafo('ene25b'), 'c) release en los store y acquire en las lecturas da las mismas cadenas.', sim('ocurre')] },
 
       { id: 'e53e3', tipo: 'Atómicos y orden', t: 'Las tres funciones sin órdenes explícitos', fte: 'E5_3 · ej. 3',
-        enun: ['a y b son atomic_int, c es int, todos a 0. El enunciado supone una máquina con weak consistency. El código usa atomic_store y atomic_load sin orden.', pre('f1: c = 1; atomic_store(&a, 1); atomic_store(&b, 2);\nf2: while (atomic_load(&b) != 2) {}\n    c = 2;\n    while (atomic_load(&a) != 1) {}\n    atomic_store(&b, 3);\nf3: while (atomic_load(&b) != 3) {}\n    printf("%d, %d, %d\\n", atomic_load(&a), atomic_load(&b), c);')],
-        campos: [sel('Orden de atomic_store sin más argumentos', ['relaxed', 'release', 'seq_cst'], 3), sel('¿Hay carrera sobre c?', ['No', 'Sí'], 1, 2), sel('Qué se imprime', ['1, 3, 2', 'no se puede asegurar nada', '1, 3, 1'], 1, 2)],
+        enun: ['x y paso son atomic_int y dato es int, todos a 0 (a, b y c en el boletín). El enunciado supone una máquina con weak consistency. Se usan atomic_store y atomic_load sin orden.', pre('hilo A:  dato = 1;  atomic_store(&x, 1);  atomic_store(&paso, 2);\nhilo B:  while (atomic_load(&paso) != 2) {}\n         dato = 2;\n         while (atomic_load(&x) != 1) {}\n         atomic_store(&paso, 3);\nhilo C:  while (atomic_load(&paso) != 3) {}\n         imprimir(atomic_load(&x), atomic_load(&paso), dato);')],
+        campos: [sel('Orden de atomic_store sin más argumentos', ['relaxed', 'release', 'seq_cst'], 3), sel('¿Hay carrera sobre dato?', ['No', 'Sí'], 1, 2), sel('Qué se imprime', ['1, 3, 2', 'no se puede asegurar nada', '1, 3, 1'], 1, 2)],
         pistas: ['El compilador tiene que respetar el orden pedido aunque el hardware sea débil.'],
-        sol: ['Las funciones de C11 sin sufijo _explicit son seq_cst.', 'Cada while sincroniza-con el store que lee, así que c = 1 ocurre antes que c = 2 y este antes que la impresión: 1, 3, 2.', 'La respuesta del boletín valdría si las operaciones fueran atomic_store_explicit con memory_order_relaxed.', grafo('e533'), sim('ocurre')],
+        sol: ['Las funciones de C11 sin sufijo _explicit son seq_cst.', 'Cada while sincroniza-con el store que lee, así que dato = 1 ocurre antes que dato = 2 y este antes que la impresión: 1, 3, 2.', 'La respuesta del boletín valdría si las operaciones fueran atomic_store_explicit con memory_order_relaxed.', grafo('e533'), sim('ocurre')],
         aviso: 'La solución las trata como relajadas y concluye comportamiento indefinido. Sin orden explícito son seq_cst, y el propio E5_5 ej. 2 usa las mismas llamadas como sincronizadas.' },
     ];
   };

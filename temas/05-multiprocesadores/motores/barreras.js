@@ -25,17 +25,17 @@
     function ejecuta(i) {
       const h = H[i], r = h.ronda;
       let txt;
-      if (inv && h.pc === 0) { h.flocal = h.flocal ? 0 : 1; txt = `flag_local = !flag_local → ${h.flocal}`; h.pc = 1; }
-      else if (h.pc === PC_LOCK) { if (duena !== null) txt = 'lock(cerrojo): ocupado, espera'; else { duena = i; txt = 'lock(cerrojo)'; h.pc++; } }
-      else if (!inv && h.pc === 1) { if (contador === 0) { flag = 0; txt = 'contador == 0 → flag = 0'; } else txt = `contador vale ${contador}: no toca flag`; h.pc = 2; }
-      else if (h.pc === 2) { h.local = contador; contador++; llegados[r] = (llegados[r] || 0) + 1; txt = `contador_local = contador++ → local ${h.local}, contador ${contador}`; h.pc = 3; }
-      else if (h.pc === 3) { duena = null; txt = 'unlock(cerrojo)'; h.pc = 4; }
-      else if (h.pc === 4) { const si = h.local === meta; txt = `¿contador_local == ${compara === 'np' ? 'np' : 'np − 1'}? ${h.local} == ${meta}: ${si ? 'sí, es el último' : 'no, a esperar'}`; h.pc = si ? 5 : PC_ESPERA; }
-      else if (h.pc === 5) { contador = 0; txt = 'contador = 0'; h.pc = 6; }
-      else if (h.pc === 6) { flag = inv ? h.flocal : 1; txt = `flag = ${flag}: libera y sale de la barrera`; sale(i, h); }
+      if (inv && h.pc === 0) { h.flocal = h.flocal ? 0 : 1; txt = `mi_sentido = !mi_sentido → ${h.flocal}`; h.pc = 1; }
+      else if (h.pc === PC_LOCK) { if (duena !== null) txt = 'cerrar(m): ocupado, espera'; else { duena = i; txt = 'cerrar(m)'; h.pc++; } }
+      else if (!inv && h.pc === 1) { if (contador === 0) { flag = 0; txt = 'llegados == 0 → bandera = 0'; } else txt = `llegados vale ${contador}: no toca la bandera`; h.pc = 2; }
+      else if (h.pc === 2) { h.local = contador; contador++; llegados[r] = (llegados[r] || 0) + 1; txt = `puesto = llegados++ → puesto ${h.local}, llegados ${contador}`; h.pc = 3; }
+      else if (h.pc === 3) { duena = null; txt = 'abrir(m)'; h.pc = 4; }
+      else if (h.pc === 4) { const si = h.local === meta; txt = `¿puesto == ${compara === 'np' ? 'np' : 'np − 1'}? ${h.local} == ${meta}: ${si ? 'sí, es el último' : 'no, a esperar'}`; h.pc = si ? 5 : PC_ESPERA; }
+      else if (h.pc === 5) { contador = 0; txt = 'llegados = 0'; h.pc = 6; }
+      else if (h.pc === 6) { flag = inv ? h.flocal : 1; txt = `bandera = ${flag}: libera y sale de la barrera`; sale(i, h); }
       else {
         const sigue = atascado(i);
-        txt = inv ? `while (flag != flag_local): flag ${flag}, flag_local ${h.flocal} → ${sigue ? 'sigue esperando' : 'sale de la barrera'}` : `while (flag == 0): flag ${flag} → ${sigue ? 'sigue esperando' : 'sale de la barrera'}`;
+        txt = inv ? `while (bandera != mi_sentido): bandera ${flag}, mi_sentido ${h.flocal} → ${sigue ? 'sigue esperando' : 'sale de la barrera'}` : `while (bandera == 0): bandera ${flag} → ${sigue ? 'sigue esperando' : 'sale de la barrera'}`;
         if (!sigue) sale(i, h);
       }
       pasos.push({ hilo: i, ronda: r, txt, contador, flag, duena, hilos: H.map(x => ({ ...x })) });

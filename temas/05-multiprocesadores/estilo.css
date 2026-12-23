@@ -48,3 +48,10 @@ table.proto td.no input,table.proto td.no select{border-color:var(--mal);backgro
 .estado-hilos>div{background:var(--fondo2);border-radius:6px;padding:8px 14px;min-width:120px}
 .estado-hilos b{display:block;font:700 18px var(--tit)}
 .estado-hilos .dentro{outline:2px solid var(--acento)}
+@media(max-width:620px){
+.avisos table,.avisos tbody,.avisos tr,.avisos td{display:block;width:100%}
+.avisos thead{display:none}
+.avisos tr{border-bottom:2px solid var(--linea);padding:10px 0}
+.avisos td{border:0;padding:3px 0}
+.avisos td:nth-child(3)::before{content:"Seguridad: ";font-weight:600;color:var(--gris)}
+}

@@ -128,19 +128,43 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   });
   await prueba('ocurre-antes: casos de examen', async () => {
     await ve('sim-ocurre');
-    const casos = { 'L5_5 · 12': /\(10\)/, 'E5_5 · ej. 1 y Junio 2025 · P4 a': /\(1\)\./, 'Junio 2025 · P4 b': /\(1\)\./, 'E5_5 · ej. 2': /\(1, 3\)/, 'Enero 2025 · P5 a': /indefinido.*sobre c/, 'Enero 2025 · P5 b': /\(1, 3, 2\)/, 'Enero 2025 · P5 c': /\(1, 3, 2\)/, 'Enero 2026 · C13': /indefinido.*sobre z/, 'Enero 2026 · C13.2': /indefinido.*sobre z/, 'E5_3 · ej. 1 corregido': /\(21, 42\)/, 'E5_3 · ej. 3': /\(1, 3, 2\)/ };
+    const casos = { 'L5_5 · 12': /\(7\)/, 'E5_5 · ej. 1 y Junio 2025 · P4 a': /\(1\)\./, 'Junio 2025 · P4 b': /\(1\)\./, 'E5_5 · ej. 2': /\(1, 3\)/, 'Enero 2025 · P5 a': /indefinido.*sobre dato/, 'Enero 2025 · P5 b': /\(1, 3, 2\)/, 'Enero 2025 · P5 c': /\(1, 3, 2\)/, 'Enero 2026 · C13': /indefinido.*sobre extra/, 'Enero 2026 · C13.2': /indefinido.*sobre extra/, 'E5_3 · ej. 1 corregido': /\(8, 5\)/, 'E5_3 · ej. 3': /\(1, 3, 2\)/ };
     for (const [c, re] of Object.entries(casos)) { await boton(c); assert.equal(await p.locator('.grafo').count() && await p.locator('.grafo').isVisible() ? 1 : 0, 0, c); await boton('Calcular las relaciones'); assert.equal(await p.locator('#oa-salida').count(), 0); await fin(); assert.match(await p.locator('#oa-salida').innerText(), re, c); }
   });
   await prueba('ocurre-antes: cambiar órdenes cambia el resultado', async () => {
     await boton('Junio 2025 · P4 b'); await p.getByText('Cambiar los órdenes de memoria').click();
-    await p.getByLabel('Orden de val2.store, hilo 1').selectOption('relaxed'); assert.match(await p.locator('#oa-h1').inputValue(), /val2.store\(1, relaxed\)/);
+    await p.getByLabel('Orden de listo.store, hilo 1').selectOption('relaxed'); assert.match(await p.locator('#oa-h1').inputValue(), /listo.store\(1, relaxed\)/);
     await boton('Calcular las relaciones'); await fin(); assert.match(await p.locator('#oa-salida').innerText(), /\(0\) o \(1\)/); await boton('la que da 0'); await foto(p, 'ocurre-relajado', { fullPage: true });
-    await p.getByLabel('Orden de if (val1.load), hilo 2').selectOption('acquire'); assert.match(await p.locator('#oa-h2').inputValue(), /val1.load\(acquire\)/);
+    await p.getByLabel('Orden de if (dato.load), hilo 2').selectOption('acquire'); assert.match(await p.locator('#oa-h2').inputValue(), /dato.load\(acquire\)/);
     await boton('release / acquire'); await boton('Calcular las relaciones'); await fin(); assert.match(await p.locator('#oa-salida').innerText(), /\(1\)\./);
     await boton('Enero 2025 · P5 a'); await boton('seq_cst'); await boton('Calcular las relaciones'); await fin(); assert.match(await p.locator('#oa-salida').innerText(), /\(1, 3, 2\)/);
     await boton('relaxed'); await boton('Calcular las relaciones'); await fin(); assert.match(await p.locator('#oa-salida').innerText(), /indefinido/); await foto(p, 'ocurre-carrera', { fullPage: true });
-    await p.locator('#oa-h1').fill('a.store(1, acquire)'); await boton('Calcular las relaciones'); assert.match(await p.locator('.error').innerText(), /no vale/);
-    await p.locator('#oa-h1').fill('r1 = a.load()'); await p.locator('#oa-h2').fill('while (a.load() != 7) {}'); await p.locator('#oa-h3').fill(''); await boton('Calcular las relaciones'); assert.match(await p.locator('.error').innerText(), /Ninguna ejecución termina/);
+    await p.locator('#oa-h1').fill('x.store(1, acquire)'); await boton('Calcular las relaciones'); assert.match(await p.locator('.error').innerText(), /no vale/);
+    await p.locator('#oa-h1').fill('r1 = x.load()'); await p.locator('#oa-h2').fill('while (x.load() != 7) {}'); await p.locator('#oa-h3').fill(''); await boton('Calcular las relaciones'); assert.match(await p.locator('.error').innerText(), /Ninguna ejecución termina/);
+  });
+  await prueba('al editar un caso preparado, su nota desaparece', async () => {
+    const edita = {
+      msi: () => p.locator('#c-protocolo').selectOption('MESI'), directorio: () => p.locator('#c-nodos').selectOption('5'), trafico: () => p.locator('#c-actualizacion').fill('9'),
+      consistencia: () => p.locator('#cons-h1').fill('A = 2'), cerrojos: () => p.locator('#c-hilos').selectOption('4'), barreras: () => p.locator('#c-np').selectOption('4'), ocurre: () => p.locator('#oa-h1').fill('dato = 9;'),
+    };
+    for (const [s, f] of Object.entries(edita)) { await ve('sim-' + s); const antes = await p.locator('.casos + p.nota').innerText(); await f(); assert.equal(await p.locator('.casos + p.nota').innerText(), 'Has cambiado el caso.', s); assert.ok(antes.length > 25, s); assert.equal(await p.locator('.casos [aria-pressed=true]').count(), 0, s); }
+  });
+  await prueba('cambiar de modelo en consistencia actualiza los resultados sin tocar el caso', async () => {
+    await ve('sim-consistencia'); await boton('L5_3 · 12: ejemplo 3'); await boton('Enumerar los resultados'); const nota = await p.locator('.casos + p.nota').innerText();
+    await p.locator('#c-modelo').selectOption('weak'); assert.match(await main(), /4 resultados posibles con Weak/); assert.equal(await p.locator('.casos + p.nota').innerText(), nota);
+  });
+  await prueba('un campo oculto con un valor no válido no bloquea', async () => {
+    await ve('sim-barreras'); await p.locator('#c-plan').selectOption('lento'); await p.locator('#c-lento').fill('abc'); assert.equal(await p.locator('.error:visible').count(), 1);
+    await p.locator('#c-plan').selectOption('turnos'); assert.equal(await p.locator('.error').count(), 0); assert.ok(await p.locator('.pasos').isVisible());
+    await p.locator('#c-plan').selectOption('lento'); assert.match(await p.locator('.error').innerText(), /Hilo lento/);
+    await ve('sim-cerrojos'); await p.getByText('Más parámetros').click(); await p.locator('#c-espera').selectOption('cte'); await p.locator('#c-d').fill('0'); assert.match(await p.locator('.error').innerText(), /Retardo/);
+    await p.locator('#c-espera').selectOption('no'); assert.equal(await p.locator('.error').count(), 0);
+    await p.locator('#c-invalidacion').fill('x'); assert.equal(await p.locator('.error').count(), 1); await p.locator('#c-protocolo').selectOption('actu'); assert.equal(await p.locator('.error').count(), 0);
+  });
+  await prueba('barreras a mano: el botón de un hilo que ya terminó se desactiva', async () => {
+    await ve('sim-barreras'); await boton('A mano'); await p.locator('#c-rondas').selectOption('1');
+    const h1 = p.getByRole('button', { name: 'Avanza H1' }), h2 = p.getByRole('button', { name: 'Avanza H2' });
+    for (let i = 0; i < 7; i++) await h1.click(); for (let i = 0; i < 7; i++) await h2.click(); assert.ok(await h2.isDisabled()); assert.ok(await h1.isEnabled()); await h1.click(); assert.ok(await h1.isDisabled()); assert.match(await main(), /Todos terminan/);
   });
   await prueba('todos los ejercicios: la respuesta esperada se da por buena y la solución se abre', async () => {
     await ve('ejercicios'); const n = await p.locator('.ejer').count(); assert.ok(n >= 18 && n <= 23, String(n));
@@ -153,7 +177,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await ve('ejercicios');
     const casos = await p.evaluate(() => AE.ejercicios05().flatMap(e => (e.campos || []).map((c, i) => c.oficial ? { id: e.id, i, v: c.oficial, aviso: !!e.aviso } : null).filter(Boolean)));
     assert.ok(casos.length >= 6);
-    for (const c of casos) { await p.locator(`#r-${c.id}-${c.i}`).selectOption(String(c.v)); await p.locator('#ej-' + c.id).getByRole('button', { name: 'Corregir' }).click(); assert.match(await p.locator('#ej-' + c.id).innerText(), /solución oficial. Lee el aviso/, c.id); if (c.id !== 'jun26c13') assert.ok(c.aviso, c.id); }
+    for (const c of casos) { await p.locator(`#r-${c.id}-${c.i}`).selectOption(String(c.v)); await p.locator('#ej-' + c.id).getByRole('button', { name: 'Corregir' }).click(); assert.match(await p.locator('#ej-' + c.id).innerText(), /solución oficial. Lee el aviso/, c.id); assert.ok(c.aviso, c.id); }
   });
   await prueba('enlace a un ejercicio', async () => { await p.goto(u + '#avisos'); await p.reload(); await p.getByRole('link', { name: 'Ver ejercicio' }).first().click(); await p.waitForSelector('#ej-jun25p5'); assert.ok(await p.locator('#ej-jun25p5').isVisible()); });
   await prueba('test: 15 preguntas, explicación y repetir falladas', async () => { await ve('test'); assert.equal(await p.locator('.preg').count(), 15); await p.locator('.preg').nth(0).locator('input[value="1"]').check(); for (let i = 1; i < 15; i++) await p.locator('.preg').nth(i).locator('input[value="0"]').check(); assert.equal(await p.locator('.expl').count(), 15); await foto(p, 'test-hecho'); await p.getByRole('button', { name: /Repetir las 1/ }).click(); assert.equal(await p.locator('.preg').count(), 1); });

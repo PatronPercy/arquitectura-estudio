@@ -18,6 +18,15 @@
     return { caja: h('label.texto', { for: id }, etiqueta, t), t };
   }
   const poner = (a, texto, min = 3) => { a.t.value = texto; a.t.rows = Math.max(min, texto.split('\n').length); };
+  /* Al tocar cualquier valor, la nota del caso preparado deja de valer */
+  const cambiado = (casos, nota) => { casos.soltar(); nota.textContent = 'Has cambiado el caso.'; };
+  /* Lee un formulario sin que un campo que no se ve pueda bloquearlo. ocultos: {id: valor de relleno} */
+  function leerSin(P, ocultos) {
+    const antes = {};
+    for (const id in P.el) { const caja = P.el[id].closest('label'); if (caja) caja.classList.toggle('oculto', id in ocultos); }
+    for (const id in ocultos) { antes[id] = P.el[id].value; P.el[id].value = ocultos[id]; }
+    try { return P.leer(); } finally { for (const id in antes) { P.el[id].value = antes[id]; P.el[id].removeAttribute('aria-invalid'); P.el[id].style.borderColor = ''; } }
+  }
   const fallo = (err, vista, e) => { AE.vaciar(err, h('div.error', { role: 'alert' }, e.message)); vista.classList.add('oculto'); if (e instanceof TypeError) console.error(e); };
 
   /* ── diagrama de estados ── */
@@ -78,14 +87,14 @@
     { id: 'reemplazo', t: 'Reemplazo de línea', vars: lin('a 0x0 1', 'b 0x8000 2'), ops: lin('P1: sw 7, a', 'P1: lw t1, b', 'P2: lw t2, a', 'P1: lw t1, a'), nota: 'a y b distan 32 KiB: en correspondencia directa usan la misma línea.' },
   ];
   S.msi = function (el) {
-    const calcula0 = () => { casos.soltar(); nota.textContent = ''; calcula(); };
+    const calcula0 = () => { cambiado(casos, nota); calcula(); };
     const vars = area('msi-vars', 'Variables: nombre, dirección y valor inicial', 3, calcula0), ops = area('msi-ops', 'Accesos (puedes editarlos)', 9, calcula0);
     const P = AE.campos([
       { id: 'protocolo', t: 'Protocolo', tipo: 'sel', v: 'MSI', op: [['MSI', 'MSI'], ['MESI', 'MESI'], ['MOESI', 'MOESI']] },
       { id: 'procesos', t: 'Procesadores', tipo: 'sel', v: '2', op: [['2', '2'], ['3', '3'], ['4', '4']] },
       { id: 'linea', t: 'Línea (bytes)', tipo: 'num', v: 64, min: 4, max: 4096, mas: true },
       { id: 'cache', t: 'Caché L1 (bytes)', tipo: 'num', v: 32768, min: 4, max: 1048576, mas: true },
-    ], () => calcula());
+    ], () => calcula0());
     const casos = AE.casos(CASOS_MSI, c => { poner(vars, c.vars, 2); poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); });
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), dgs = h('div.diagramas'), paso = h('div'), relleno = h('div.oculto');
     const pasos = AE.pasos({ nombre: 'Acceso', alCambiar: pinta });
@@ -186,8 +195,9 @@
     { t: 'Dos variables', ops: lin('P1: sw 1, x', 'P2: sw 2, y', 'P1: lw t1, y', 'P2: lw t2, x'), nota: 'Cada variable tiene su propia entrada en el directorio.' },
   ];
   S.directorio = function (el) {
-    const ops = area('dir-ops', 'Accesos (puedes editarlos)', 6, () => { casos.soltar(); nota.textContent = ''; calcula(); });
-    const P = AE.campos([{ id: 'nodos', t: 'Nodos', tipo: 'sel', v: '4', op: [2, 3, 4, 5, 6].map(n => [String(n), String(n)]) }], () => calcula());
+    const editado = () => { cambiado(casos, nota); calcula(); };
+    const ops = area('dir-ops', 'Accesos (puedes editarlos)', 6, editado);
+    const P = AE.campos([{ id: 'nodos', t: 'Nodos', tipo: 'sel', v: '4', op: [2, 3, 4, 5, 6].map(n => [String(n), String(n)]) }], editado);
     const casos = AE.casos(CASOS_DIR, c => { poner(ops, c.ops, 4); nota.textContent = c.nota; calcula(); });
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const dNodo = S.diagrama('Caché de un nodo', mp.diagramaDir.nodo.estados, mp.diagramaDir.nodo.aristas), dDir = S.diagrama('Entrada del directorio', mp.diagramaDir.dir.estados, mp.diagramaDir.dir.aristas);
@@ -238,7 +248,7 @@
       { id: 'invalidacion', t: 'Invalidación (B)', tipo: 'num', v: 1, min: 0, max: 100000 },
       { id: 'fallo', t: 'Fallo de caché (B)', tipo: 'num', v: 4, min: 0, max: 100000 },
       { id: 'copias', t: 'Los consumidores empiezan con copia', tipo: 'si', v: true },
-    ], () => { casos.soltar(); nota.textContent = ''; calcula(); });
+    ], () => { cambiado(casos, nota); calcula(); });
     const casos = AE.casos(CASOS_TRAF, c => { P.poner({ patron: c.patron, actualizacion: 4, invalidacion: 1, fallo: 4, copias: true }); nota.textContent = c.nota; calcula(); });
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), tabla = h('div'), concl = h('div.panel', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Acceso', alCambiar: pinta });
@@ -250,7 +260,9 @@
       if (!R) return;
       const fs = R.filas.slice(0, t), u = fs.length ? fs[fs.length - 1] : { ta: 0, ti: 0 };
       AE.vaciar(res, AE.cifra(f(u.ta) + ' B', 'actualización', u.ta <= u.ti), AE.cifra(f(u.ti) + ' B', 'invalidación', u.ti <= u.ta));
-      AE.vaciar(tabla, AE.tabla(['Nº', 'Quién', 'Actualización', 'B', 'Invalidación', 'B'], fs.map((x, i) => [i + 1, x.x === 'P' ? 'P escribe' : `${x.x === 'C1' ? 'C' : x.x} lee`, x.qa, x.ca, x.qi, x.ci]), { num: [0, 3, 5], activa: t - 1 }));
+      const corto = q => ({ 'actualización': 'actualiza', 'invalidación': 'invalida', 'fallo de caché': 'fallo', 'fallo de caché (primera vez)': 'primer fallo', 'sin mensaje: no queda ninguna otra copia': 'nada' })[q] || q;
+      AE.vaciar(tabla, AE.tabla(['Acceso', 'Actualizar', 'B', 'Invalidar', 'B'], fs.map((x, i) => [`${i + 1}. ${x.x === 'C1' ? 'C' : x.x}`, corto(x.qa), x.ca, corto(x.qi), x.ci]), { num: [2, 4], activa: t - 1 }),
+        h('p.nota', 'P escribe y C lee. «nada»: no queda ninguna otra copia que invalidar.'));
       const k = cfg.actualizacion ? (cfg.invalidacion + cfg.fallo) / cfg.actualizacion : Infinity;
       AE.vaciar(concl, t < R.filas.length ? h('p', 'Los totales van creciendo. Antes del final, apuesta por un protocolo.') : [
         h('p', h('b', R.actualizacion === R.invalidacion ? 'Empate. ' : R.actualizacion < R.invalidacion ? 'Gana la actualización. ' : 'Gana la invalidación. '), `${R.actualizaciones} actualizaciones frente a ${R.invalidaciones} invalidaciones y ${R.fallos} fallos.`),
@@ -275,12 +287,14 @@
     { t: 'L5_3 · 24', h: ['a = 1\nACQUIRE\nb = 1\nRELEASE\nc = 1', 'r1 = c\nSYNC\nr2 = b\nSYNC\nr3 = a'], m: 'rc', nota: 'El hilo 2 observa en orden. ¿Qué puede ver antes que qué?' },
   ];
   S.consistencia = function (el) {
-    const sucio = () => { casos.soltar(); nota.textContent = ''; reinicia(); };
+    const sucio = () => { cambiado(casos, nota); reinicia(); };
     const areas = [1, 2, 3].map(i => area('cons-h' + i, `Hilo ${i}${i === 3 ? ' (opcional)' : ''}`, 4, sucio));
     const P = AE.campos([
       { id: 'modelo', t: 'Modelo para ver los órdenes', tipo: 'sel', v: 'sc', op: mp.MODELOS },
       { id: 'iniciales', t: 'Valores iniciales (si no, 0)', tipo: 'txt', v: '' },
-    ], () => sucio());
+    ], () => {});
+    P.el.iniciales.addEventListener('input', sucio);
+    P.el.modelo.addEventListener('change', () => { if (R) calcula(); });
     const casos = AE.casos(CASOS_CONS, c => { areas.forEach((a, i) => poner(a, c.h[i] || '', 4)); P.poner({ iniciales: c.ini || '', modelo: c.m || 'sc' }); nota.textContent = c.nota; reinicia(); });
     const nota = h('p.nota'), err = h('div'), lista = h('div'), orden = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const bCalc = h('button.pri', { type: 'button', onclick: calcula }, 'Enumerar los resultados');
@@ -297,11 +311,11 @@
         const claves = [...todos.keys()].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
         const nom = base.claves;
         AE.vaciar(lista,
-          h('p', h('b', `${R[c.modelo].resultados.length} resultados posibles con ${mp.MODELOS.find(x => x[0] === c.modelo)[1]}.`), ' La tabla compara los cuatro modelos.'),
-          h('div.rueda', h('table', { id: 'cons-tabla' }, h('thead', h('tr', nom.map(n => h('th.n', n)), mp.MODELOS.map(([, t]) => h('th', t.split(' ')[0])), h('th', ''))),
+          h('p', h('b', `${R[c.modelo].resultados.length} ${R[c.modelo].resultados.length === 1 ? 'resultado posible' : 'resultados posibles'} con ${mp.MODELOS.find(x => x[0] === c.modelo)[1]}.`), ' La tabla compara los modelos: secuencial, processor, weak y release.'),
+          h('div.rueda', h('table', { id: 'cons-tabla' }, h('thead', h('tr', nom.map(n => h('th.n', n)), ['Sec.', 'Proc.', 'Weak', 'Rel.'].map(t => h('th', t)), h('th', ''))),
             h('tbody', claves.map(k => h('tr', todos.get(k).map(v => h('td.n', v)),
               mp.MODELOS.map(([m]) => h('td', R[m].resultados.some(r => r.clave === k) ? 'sí' : h('span.nota', 'no'))),
-              h('td', h('button.mini', { type: 'button', onclick: () => ver(k) }, 'Ver un orden'))))))),
+              h('td', h('button.mini', { type: 'button', onclick: () => ver(k), 'aria-label': 'Ver un orden' }, 'Orden'))))))),
           mp.MODELOS.some(([m]) => R[m].bloqueo) && h('div.aviso', h('b', 'Ojo. '), 'Hay órdenes en los que algún bucle de espera no termina nunca.'),
           !claves.length && h('p', 'Ninguna ejecución termina: hay una espera que nadie cumple.'));
         orden.classList.add('oculto');
@@ -341,13 +355,13 @@
 
   /* ── 5. Cerrojos ── */
   const CODIGO_LOCK = {
-    ts: ['lock:   t&s  r1, cerrojo', '        bnz  r1, lock', 'unlock: sw   0, cerrojo'],
-    swap: ['lock:   mv   r1, 1', '        xchg r1, cerrojo', '        bnz  r1, lock', 'unlock: sw   0, cerrojo'],
-    tts: ['lock:   while (load(cerrojo) == 1) {}', '        if (t&s(cerrojo) != 0) goto lock', 'unlock: store(cerrojo, 0)'],
-    llsc: ['lock:   ll   r1, cerrojo', '        bnz  r1, lock', '        sc   1, cerrojo   # falla si otro escribió', '        si falló sc: goto lock', 'unlock: sw   0, cerrojo'],
-    fa: ['lock:   while (cerrojo.fetch_add(1) != 0) {}', 'unlock: cerrojo.store(0)'],
-    famal: ['lock:   while (cerrojo.fetch_add(1) == 1) {}', 'unlock: cerrojo.store(0)'],
-    ticket: ['lock:   mia = adq.fetch_add(1)', '        while (lib.load() != mia) {}', 'unlock: lib++'],
+    ts: ['entrar:  while (t&s(m) != 0) {}', 'salir:   m = 0'],
+    swap: ['entrar:  r = 1', '         do intercambiar(r, m); while (r != 0)', 'salir:   m = 0'],
+    tts: ['entrar:  do { while (leer(m) == 1) {} }', '         while (t&s(m) != 0)', 'salir:   m = 0'],
+    llsc: ['entrar:  do { while ((r = ll(m)) != 0) {} }', '         while (!sc(m, 1))   // falla si otro escribió m', 'salir:   m = 0'],
+    fa: ['entrar:  while (m.fetch_add(1) != 0) {}', 'salir:   m.store(0)'],
+    famal: ['entrar:  while (m.fetch_add(1) == 1) {}', 'salir:   m.store(0)'],
+    ticket: ['entrar:  mia = adq.fetch_add(1)', '         while (lib.load() != mia) {}', 'salir:   lib++'],
   };
   const BASE_L = { protocolo: 'inval', hilos: '2', intentos: 1000000, espera: 'no', d: 100, llegada: 'junta', mismoBloque: false, fallo: 2, bloque: 64, invalidacion: 4, actualizacion: 64 };
   const CASOS_CER = S.casosCer = [
@@ -375,17 +389,19 @@
       { id: 'bloque', t: 'Bloque (B)', tipo: 'num', v: 64, min: 0, max: 100000, mas: true },
       { id: 'invalidacion', t: 'Invalidación (B)', tipo: 'num', v: 4, min: 0, max: 100000, mas: true },
       { id: 'actualizacion', t: 'Actualización (B)', tipo: 'num', v: 64, min: 0, max: 100000, mas: true },
-    ], () => { casos.soltar(); nota.textContent = ''; calcula(); });
+    ], () => { cambiado(casos, nota); calcula(); });
     const casos = AE.casos(CASOS_CER, c => { P.poner({ ...BASE_L, ...c.c }); nota.textContent = c.nota; calcula(); });
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), hil = h('div.estado-hilos'), tabla = h('div'), codigo = h('div'), relato = h('div.panel.relato', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
     let R = null, c = null;
     function calcula() {
       try {
-        c = P.leer(); c.hilos = +c.hilos;
-        const visible = (id, v) => { P.el[id].closest('label').classList.toggle('oculto', !v); };
-        visible('d', c.espera !== 'no'); visible('llegada', c.tipo === 'tts' || c.tipo === 'llsc'); visible('mismoBloque', c.tipo === 'ticket');
-        visible('invalidacion', c.protocolo === 'inval'); visible('actualizacion', c.protocolo === 'actu');
+        const v = id => P.el[id].value, fuera = {};
+        if (v('espera') === 'no') fuera.d = '1';
+        if (v('protocolo') === 'inval') fuera.actualizacion = '64'; else fuera.invalidacion = '4';
+        c = leerSin(P, fuera); c.hilos = +c.hilos;
+        P.el.llegada.closest('label').classList.toggle('oculto', c.tipo !== 'tts' && c.tipo !== 'llsc');
+        P.el.mismoBloque.closest('label').classList.toggle('oculto', c.tipo !== 'ticket');
         R = mp.cerrojos(c);
         AE.vaciar(err); vista.classList.remove('oculto');
         AE.vaciar(codigo, h('div.codigo', CODIGO_LOCK[c.tipo].map(l => h('div', l))));
@@ -419,12 +435,12 @@
 
   /* ── 6. Barreras ── */
   const COD_BAR = {
-    simple: ['lock(cerrojo)', 'if (contador == 0) flag = 0', 'contador_local = contador++', 'unlock(cerrojo)', 'if (contador_local == META)', '    contador = 0', '    flag = 1', 'else while (flag == 0) {}'],
-    inversion: ['flag_local = !flag_local', 'lock(cerrojo)', 'contador_local = contador++', 'unlock(cerrojo)', 'if (contador_local == META)', '    contador = 0', '    flag = flag_local', 'else while (flag != flag_local) {}'],
+    simple: ['cerrar(m)', 'if (llegados == 0) bandera = 0', 'puesto = llegados++', 'abrir(m)', 'if (puesto == META)', '    llegados = 0', '    bandera = 1', 'else while (bandera == 0) {}'],
+    inversion: ['mi_sentido = !mi_sentido', 'cerrar(m)', 'puesto = llegados++', 'abrir(m)', 'if (puesto == META)', '    llegados = 0', '    bandera = mi_sentido', 'else while (bandera != mi_sentido) {}'],
   };
   const BASE_B = { tipo: 'simple', compara: 'np-1', np: '3', rondas: '2', plan: 'turnos', lento: 2, semilla: 1 };
   const CASOS_BAR = [
-    { t: 'L5_5 · 4: compara con np', c: { compara: 'np', rondas: '1' }, nota: 'Tal como está en la diapositiva. ¿Quién pone flag a 1?' },
+    { t: 'L5_5 · 4: compara con np', c: { compara: 'np', rondas: '1' }, nota: 'Con la comparación de la diapositiva. ¿Quién pone la bandera a 1?' },
     { t: 'Corregida, por turnos', c: {}, nota: 'Con np − 1 y los hilos a la par, las dos vueltas terminan.' },
     { t: 'Corregida, un hilo lento', c: { plan: 'lento', np: '2' }, nota: 'El hilo 2 llega a su espera y se queda parado. El rápido vuelve a entrar.' },
     { t: 'Inversión de sentido, hilo lento', c: { tipo: 'inversion', plan: 'lento', np: '2' }, nota: 'Mismo orden de ejecución que el caso anterior.' },
@@ -434,25 +450,26 @@
   S.barreras = function (el) {
     const P = AE.campos([
       { id: 'tipo', t: 'Barrera', tipo: 'sel', v: 'simple', op: [['simple', 'Simple'], ['inversion', 'Con inversión de sentido']] },
-      { id: 'compara', t: 'El último es el que tiene', tipo: 'sel', v: 'np-1', op: [['np-1', 'contador_local == np − 1'], ['np', 'contador_local == np']] },
+      { id: 'compara', t: 'El último es el que tiene', tipo: 'sel', v: 'np-1', op: [['np-1', 'puesto == np − 1'], ['np', 'puesto == np']] },
       { id: 'np', t: 'Hilos (np)', tipo: 'sel', v: '3', op: [['2', '2'], ['3', '3'], ['4', '4']] },
       { id: 'rondas', t: 'Vueltas del bucle', tipo: 'sel', v: '2', op: [['1', '1'], ['2', '2'], ['3', '3']] },
       { id: 'plan', t: 'Quién avanza', tipo: 'sel', v: 'turnos', op: [['turnos', 'Por turnos'], ['lento', 'Un hilo lento'], ['azar', 'Al azar'], ['manual', 'A mano']] },
       { id: 'lento', t: 'Hilo lento', tipo: 'num', v: 2, min: 1, max: 4 },
       { id: 'semilla', t: 'Semilla del azar', tipo: 'num', v: 1, min: 0, max: 1000000 },
-    ], () => { casos.soltar(); nota.textContent = ''; orden = []; calcula(); });
+    ], () => { cambiado(casos, nota); orden = []; calcula(); });
     const casos = AE.casos(CASOS_BAR, c => { P.poner({ ...BASE_B, ...c.c }); nota.textContent = c.nota; orden = []; calcula(); });
     const nota = h('p.nota'), err = h('div'), vista = h('div'), res = h('div.cifras'), hil = h('div.estado-hilos'), codigo = h('div.codigo'), relato = h('div.panel.relato', { 'aria-live': 'polite' }), manual = h('div.fila'), final = h('div', { 'aria-live': 'polite' });
     const pasos = AE.pasos({ nombre: 'Paso', alCambiar: pinta });
     let R = null, c = null, orden = [];
     function calcula(alFinal) {
       try {
-        c = P.leer(); c.np = +c.np; c.rondas = +c.rondas; c.orden = orden;
-        P.el.lento.closest('label').classList.toggle('oculto', c.plan !== 'lento');
-        P.el.semilla.closest('label').classList.toggle('oculto', c.plan !== 'azar');
+        const fuera = {};
+        if (P.el.plan.value !== 'lento') fuera.lento = '1';
+        if (P.el.plan.value !== 'azar') fuera.semilla = '1';
+        c = leerSin(P, fuera); c.np = +c.np; c.rondas = +c.rondas; c.orden = orden;
         R = mp.barrera(c);
         AE.vaciar(err); vista.classList.remove('oculto'); manual.classList.toggle('oculto', c.plan !== 'manual');
-        AE.vaciar(manual, c.plan === 'manual' && [Array.from({ length: c.np }, (_, i) => h('button.mini', { type: 'button', disabled: R.fin !== 'pausa', onclick: () => { orden.push(i + 1); calcula(true); } }, `Avanza H${i + 1}`)), h('button.mini', { type: 'button', onclick: () => { orden = []; calcula(); } }, 'Reiniciar')]);
+        AE.vaciar(manual, c.plan === 'manual' && [Array.from({ length: c.np }, (_, i) => h('button.mini', { type: 'button', disabled: R.fin !== 'pausa' || R.hilos[i].fin, onclick: () => { orden.push(i + 1); calcula(true); } }, `Avanza H${i + 1}`)), h('button.mini', { type: 'button', onclick: () => { orden = []; calcula(); } }, 'Reiniciar')]);
         pasos.fijar(R.pasos.length, alFinal ? R.pasos.length : 0);
       } catch (e) { R = null; fallo(err, vista, e); }
     }
@@ -462,13 +479,13 @@
       const hs = u ? u.hilos : Array.from({ length: c.np }, () => ({ pc: 0, ronda: 1, local: null, flocal: 0, fin: false }));
       AE.vaciar(codigo, COD_BAR[c.tipo].map((l, i) => { const aqui = hs.map((x, j) => !x.fin && x.pc === i ? 'H' + (j + 1) : null).filter(Boolean); return h('div' + (aqui.length ? '.on' : ''), h('b', aqui.join(' ')), l.replace('META', c.compara === 'np' ? 'np' : 'np - 1')); }));
       AE.vaciar(hil,
-        h('div', h('b', 'Compartido'), h('div', `contador = ${u ? u.contador : 0}`), h('div', `flag = ${u ? u.flag : 0}`), h('div', `cerrojo: ${u && u.duena !== null ? 'H' + (u.duena + 1) : 'libre'}`)),
-        hs.map((x, j) => h('div', h('b', `H${j + 1}`), h('div', x.fin ? 'ha terminado' : `vuelta ${x.ronda}`), h('div', `local = ${x.local === null ? '—' : x.local}`), inv && h('div', `flag_local = ${x.flocal}`))));
+        h('div', h('b', 'Compartido'), h('div', `llegados = ${u ? u.contador : 0}`), h('div', `bandera = ${u ? u.flag : 0}`), h('div', `cerrojo m: ${u && u.duena !== null ? 'H' + (u.duena + 1) : 'libre'}`)),
+        hs.map((x, j) => h('div', h('b', `H${j + 1}`), h('div', x.fin ? 'ha terminado' : `vuelta ${x.ronda}`), h('div', `puesto = ${x.local === null ? '—' : x.local}`), inv && h('div', `mi_sentido = ${x.flocal}`))));
       AE.vaciar(relato, !u ? h('p', c.plan === 'manual' ? 'Pulsa los botones para avanzar un hilo cada vez.' : 'Pulsa Siguiente y sigue en qué línea está cada hilo.') : h('p', h('b', `H${u.hilo + 1}, vuelta ${u.ronda}: `), u.txt + '.'));
       const acaba = t === R.pasos.length;
-      AE.vaciar(res, !acaba ? h('p.nota', `Con esta comparación, el último es el que recibe contador_local = ${R.meta}.`) : AE.cifra(R.rondasHechas.join(' · '), `vueltas completadas (${R.rondasHechas.map((_, i) => 'H' + (i + 1)).join(' · ')})`, true));
+      AE.vaciar(res, !acaba ? h('p.nota', `Con esta comparación, el último es el que recibe puesto = ${R.meta}.`) : AE.cifra(R.rondasHechas.join(' · '), `vueltas completadas (${R.rondasHechas.map((_, i) => 'H' + (i + 1)).join(' · ')})`, true));
       AE.vaciar(final, !acaba ? null : R.fin === 'fin' ? h('div.panel', h('b', 'Todos terminan. '), `Las ${c.rondas} vueltas se completan y nadie se adelanta.`)
-        : R.fin === 'bloqueo' ? h('div.error', { role: 'alert' }, 'Interbloqueo: nadie puede avanzar. Todos los que quedan esperan un flag que ya nadie va a cambiar.')
+        : R.fin === 'bloqueo' ? h('div.error', { role: 'alert' }, 'Interbloqueo: nadie puede avanzar. Todos los que quedan esperan una bandera que ya nadie va a cambiar.')
           : R.fin === 'pausa' ? h('p.nota', 'Sigue avanzando hilos.') : h('p.nota', 'Simulación cortada a los 400 pasos.'));
     }
     AE.poner(vista, res, manual, pasos.caja, relato, final, h('div.dos', codigo, hil));
@@ -493,7 +510,7 @@
     const H = (Math.max(0, ...visibles.map(i => fila[i])) + 1) * AL + 44;
     const x = i => 4 + E[i].t * AN + AN / 2, y = i => 50 + fila[i] * AL;
     const punta = (id, cl) => sv('marker', { id, class: cl, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z' }));
-    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Grafo de ocurre-antes' }, sv('defs', {}, punta(uid, ''), punta(uid + 'v', 'v')));
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, style: `width:100%;max-width:${W}px;min-width:${Math.round(W * 0.84)}px;height:auto`, role: 'img', 'aria-label': 'Grafo de ocurre-antes' }, sv('defs', {}, punta(uid, ''), punta(uid + 'v', 'v')));
     for (let t = 0; t < cols; t++) svg.append(sv('text', { class: 'cab-hilo', x: 4 + t * AN + AN / 2, y: 14 }, t === nH ? 'Tras join' : `Hilo ${t + 1}`));
     if (ver >= 1) visibles.forEach(i => { const j = visibles.find(k => k > i && E[k].t === E[i].t); if (j != null) svg.append(sv('path', { class: 'sb', d: `M${x(i)} ${y(i) + 17} L${x(j)} ${y(j) - 18}`, 'marker-end': `url(#${uid})` })); });
     if (ver >= 2) ej.sw.forEach(([a, b]) => { const d = x(b) > x(a) ? 1 : -1, x1 = x(a) + d * 80, x2 = x(b) - d * 82; svg.append(sv('path', { class: 'sw', d: `M${x1} ${y(a) + 6} C${x1 + d * 30} ${y(a) + 14} ${x2 - d * 30} ${y(b) - 14} ${x2} ${y(b) - 4}`, 'marker-end': `url(#${uid}v)` })); });
@@ -512,24 +529,25 @@
     return { sw: ej.sw.map(([a, b]) => `«${etiqueta(E[a])}» (${q(a)}) sincroniza-con «${etiqueta(E[b])}» (${q(b)}).`), pares };
   };
 
-  const E55 = { atomicas: 'val1 val2 count', h: ['val1.store(true);\nval2.store(true);', 'while (!val2.load()) {}\nif (val1.load()) count.fetch_add(1);'], despues: 'print count;' };
-  const p5 = (e, l) => ({ atomicas: 'a b', h: [`c = 1;\na.store(1, ${e});\nb.store(2, ${e});`, `while (b.load(${l}) != 2) {}\nc = 2;\nwhile (a.load(${l}) != 1) {}\nb.store(3, ${e});`, `while (b.load(${l}) != 3) {}\nprint a, b, c;`] });
-  const c13 = (e, l) => ({ atomicas: 'n', h: [`x = 42;\nn.store(1, ${e});\nz = 21;`, `while (n.load(${l}) < 1) {}\nprint z, x;`] });
+  // Programas reescritos con nombres propios: dato, listo, paso…
+  const E55 = { atomicas: 'dato listo veces', h: ['dato.store(true);\nlisto.store(true);', 'while (!listo.load()) {}\nif (dato.load()) veces.fetch_add(1);'], despues: 'print veces;' };
+  const p5 = (e, l) => ({ atomicas: 'x paso', h: [`dato = 1;\nx.store(1, ${e});\npaso.store(2, ${e});`, `while (paso.load(${l}) != 2) {}\ndato = 2;\nwhile (x.load(${l}) != 1) {}\npaso.store(3, ${e});`, `while (paso.load(${l}) != 3) {}\nprint x, paso, dato;`] });
+  const c13 = (e, l) => ({ atomicas: 'listo', h: [`dato = 5;\nlisto.store(1, ${e});\nextra = 8;`, `while (listo.load(${l}) < 1) {}\nprint extra, dato;`] });
   const CASOS_OA = S.casosOA = [
-    { id: 'l55', t: 'L5_5 · 12', atomicas: 'f', h: ['v = 10;\nf.store(true);', 'while (!f.load()) {}\nprint v;'], nota: 'El escritor y el lector de la diapositiva. Sin orden explícito todo es seq_cst.' },
-    { id: 'e55', t: 'E5_5 · ej. 1 y Junio 2025 · P4 a', ...E55, nota: 'El if se cumple siempre: count vale 1.' },
-    { id: 'jun25b', t: 'Junio 2025 · P4 b', atomicas: 'val1 val2 count', h: ['val1.store(true, relaxed);\nval2.store(true, release);', 'while (!val2.load(acquire)) {}\nif (val1.load(relaxed)) count.fetch_add(1, relaxed);'], despues: 'print count;', nota: 'Solo val2 necesita release y acquire. Cámbialos a relaxed y mira la salida.' },
-    { id: 'e55b', t: 'E5_5 · ej. 2', atomicas: 'a b', h: ['a.store(1);\nb.store(2);', 'while (b.load() != 2) {}\nwhile (a.load() != 1) {}\nb.store(3);', 'while (b.load() != 3) {}\nprint a, b;'], nota: 'El boletín antiguo dice (1, 2). Es (1, 3).' },
-    { id: 'ene25a', t: 'Enero 2025 · P5 a', ...p5('relaxed', 'relaxed'), nota: 'Todo relajado. Busca las dos escrituras de c.' },
-    { id: 'ene25b', t: 'Enero 2025 · P5 b', ...p5('seq_cst', 'seq_cst'), nota: 'Las mismas funciones con consistencia secuencial.' },
+    { id: 'l55', t: 'L5_5 · 12', atomicas: 'listo', h: ['dato = 7;\nlisto.store(true);', 'while (!listo.load()) {}\nprint dato;'], nota: 'El escritor y el lector de la diapositiva. Sin orden explícito todo es seq_cst.' },
+    { id: 'e55', t: 'E5_5 · ej. 1 y Junio 2025 · P4 a', ...E55, nota: 'dato, listo y veces son val1, val2 y count. El if se cumple siempre.' },
+    { id: 'jun25b', t: 'Junio 2025 · P4 b', atomicas: 'dato listo veces', h: ['dato.store(true, relaxed);\nlisto.store(true, release);', 'while (!listo.load(acquire)) {}\nif (dato.load(relaxed)) veces.fetch_add(1, relaxed);'], despues: 'print veces;', nota: 'Solo listo necesita release y acquire. Cámbialos a relaxed y mira la salida.' },
+    { id: 'e55b', t: 'E5_5 · ej. 2', atomicas: 'x paso', h: ['x.store(1);\npaso.store(2);', 'while (paso.load() != 2) {}\nwhile (x.load() != 1) {}\npaso.store(3);', 'while (paso.load() != 3) {}\nprint x, paso;'], nota: 'x y paso son a y b. El boletín antiguo dice (1, 2) y es (1, 3).' },
+    { id: 'ene25a', t: 'Enero 2025 · P5 a', ...p5('relaxed', 'relaxed'), nota: 'x, paso y dato son a, b y c. Todo relajado: busca las dos escrituras de dato.' },
+    { id: 'ene25b', t: 'Enero 2025 · P5 b', ...p5('seq_cst', 'seq_cst'), nota: 'Los mismos hilos con consistencia secuencial.' },
     { id: 'ene25c', t: 'Enero 2025 · P5 c', ...p5('release', 'acquire'), nota: 'Basta release en las escrituras y acquire en las esperas.' },
-    { id: 'ene26', t: 'Enero 2026 · C13', ...c13('release', 'acquire'), nota: 'z se escribe después de publicar n.' },
+    { id: 'ene26', t: 'Enero 2026 · C13', ...c13('release', 'acquire'), nota: 'listo, dato y extra son n, x y z. extra se escribe después de publicar.' },
     { id: 'ene26b', t: 'Enero 2026 · C13.2', ...c13('seq_cst', 'seq_cst'), nota: 'Subir a seq_cst no quita la carrera.' },
-    { id: 'e531', t: 'E5_3 · ej. 1 corregido', atomicas: 'n', h: ['x = 42;\nz = 21;\nn.store(1);', 'while (n < 1) {}\nprint z, x;'], nota: 'Con z escrita antes de publicar n, se imprime 21, 42.' },
-    { id: 'e533', t: 'E5_3 · ej. 3', atomicas: 'a b', h: ['c = 1;\na.store(1);\nb.store(2);', 'while (b.load() != 2) {}\nc = 2;\nwhile (a.load() != 1) {}\nb.store(3);', 'while (b.load() != 3) {}\nprint a, b, c;'], nota: 'El boletín las trata como relajadas. Sin orden explícito son seq_cst (mira Avisos).' },
+    { id: 'e531', t: 'E5_3 · ej. 1 corregido', atomicas: 'listo', h: ['dato = 5;\nextra = 8;\nlisto.store(1);', 'while (listo < 1) {}\nprint extra, dato;'], nota: 'Con extra escrita antes de publicar, se imprime 8, 5.' },
+    { id: 'e533', t: 'E5_3 · ej. 3', ...{ atomicas: 'x paso', h: ['dato = 1;\nx.store(1);\npaso.store(2);', 'while (paso.load() != 2) {}\ndato = 2;\nwhile (x.load() != 1) {}\npaso.store(3);', 'while (paso.load() != 3) {}\nprint x, paso, dato;'] }, nota: 'El boletín las trata como relajadas. Sin orden explícito son seq_cst (mira Avisos).' },
   ];
   S.ocurre = function (el) {
-    const sucio = () => { casos.soltar(); nota.textContent = ''; reinicia(); };
+    const sucio = () => { cambiado(casos, nota); reinicia(); };
     const atom = h('input.mono', { id: 'oa-atom', autocomplete: 'off', spellcheck: 'false', oninput: sucio });
     const areas = [1, 2, 3].map(i => area('oa-h' + i, `Hilo ${i}`, 4, sucio));
     const despues = area('oa-join', 'Después de join (opcional)', 2, sucio);
@@ -548,7 +566,7 @@
         try { ss = mp.sentencias(a.t.value, A, i < 3 ? `Hilo ${i + 1}` : 'Después de join'); } catch (e) { return; }
         const filas = [];
         const sel = (obj, tipo, txt) => {
-          const x = h('select', { 'aria-label': `Orden de ${txt}, ${i < 3 ? 'hilo ' + (i + 1) : 'tras join'}`, onchange: () => { obj.o = x.value; const lineas = ss.map(q => mp.formato(q, A)).join('\n'); casos.soltar(); nota.textContent = ''; poner(a, lineas, 3); reinicia(); } }, mp.ORDENES[tipo].map(o => h('option', { value: o }, o)));
+          const x = h('select', { 'aria-label': `Orden de ${txt}, ${i < 3 ? 'hilo ' + (i + 1) : 'tras join'}`, onchange: () => { obj.o = x.value; const lineas = ss.map(q => mp.formato(q, A)).join('\n'); cambiado(casos, nota); poner(a, lineas, 3); reinicia(); } }, mp.ORDENES[tipo].map(o => h('option', { value: o }, o)));
           x.value = obj.o; filas.push(h('label', txt, x));
         };
         const op = s => {
@@ -572,7 +590,7 @@
           ss.forEach(s => { if (s.k === 'if') { if (A.has(s.cond.x)) s.cond.o = lec; pon(s.cuerpo); } else pon(s); });
           poner(a, ss.map(q => mp.formato(q, A)).join('\n'), 3);
         });
-        casos.soltar(); nota.textContent = ''; reinicia();
+        cambiado(casos, nota); reinicia();
       } catch (e) { AE.vaciar(err, h('div.error', { role: 'alert' }, e.message)); }
     }
     function reinicia() { R = null; selectores(); AE.vaciar(err); vista.classList.add('oculto'); }

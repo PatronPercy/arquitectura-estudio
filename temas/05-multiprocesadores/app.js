@@ -38,8 +38,8 @@
   }
 
   const AVISOS = [
-    ['L5_5 · 4 y 5', 'La barrera compara `contador_local == np`. `contador++` devuelve de 0 a np − 1: nadie es el último y todos esperan para siempre. Tiene que ser np − 1.', 'Alta: comprobado ejecutándola', null],
-    ['Junio 2025 · P5', '`while (k.fetch_add(1) == 1)` deja entrar a dos hilos: el segundo intento recibe un 2. Tiene que ser `!= 0`.', 'Alta: comprobado ejecutándolo', 'jun25p5'],
+    ['L5_5 · 4 y 5', 'La barrera compara con np el valor que devuelve `contador++`. Ese valor va de 0 a np − 1: nadie es el último y todos esperan para siempre. Tiene que ser np − 1.', 'Alta: comprobado ejecutándola', null],
+    ['Junio 2025 · P5', 'El cerrojo que repite mientras `fetch_add(1)` devuelva 1 deja entrar a dos hilos: el segundo intento recibe un 2. Tiene que repetir mientras sea `!= 0`.', 'Alta: comprobado ejecutándolo', 'jun25p5'],
     ['E5_3 · ej. 3', 'Trata `atomic_store` y `atomic_load` como relajadas. Sin orden explícito son seq_cst: no hay carrera y se imprime 1, 3, 2.', 'Alta', 'e53e3'],
     ['E5_3 · ej. 2', 'Los SYNC no pueden garantizar r2 = r4 = 1, solo impiden (0, 0). El código carga `z` donde va `x`.', 'Alta: comprobado enumerando todos los órdenes', 'e53e2'],
     ['E5_3 · ej. 2', 'Para (0, 0) con processor consistency adelanta una lectura sobre otra, y ese modelo solo relaja W→R. La conclusión es correcta por el búfer de escritura.', 'Media', 'e53e2'],
@@ -53,7 +53,7 @@
     ['Enero 2025 · C6', 'Propone acq_rel para test_and_set. Basta acquire, como en enero de 2026.', 'Alta: acq_rel no es un error, solo sobra', 'ene26c12'],
     ['E5_4 · ej. 2', 'Cobra 4 B a todos los t&s. Con MSI, los que llegan después del primero tienen la copia invalidada y pagan 70 B. El boletín dice que simplifica.', 'Media: es una simplificación declarada', 'e54e2'],
     ['E5_4 · ej. 1', 'En el apartado 2 aparece «70B» junto al primer t&s del hilo 2. Son 130 B.', 'Alta: es una errata', 'e54e1'],
-    ['L5_4 · 4', 'Dice que en x86 cualquier instrucción de acceso a memoria puede llevar LOCK. El manual de Intel lo limita a instrucciones que leen, modifican y escriben.', 'Alta', null],
+    ['L5_4 · 4', 'Dice que el prefijo LOCK de x86 vale para todo lo que toque memoria. El manual de Intel solo lo admite en instrucciones que leen, modifican y escriben.', 'Alta', null],
     ['L5_4 · 17', 'En el código con LL/SC, `beqz lock` no dice qué registro mira: el del resultado de `sc`.', 'Media: es una simplificación', null],
     ['L5_3 · 18 y 20', 'Los resultados se llaman r1. Son r2: r1 es el valor que se escribe.', 'Alta', null],
     ['L5_3 · 20', 'El título es «Consistencia secuencial», pero la explicación habla de las lecturas que no pueden adelantar, que es de processor consistency. El resultado vale en los dos.', 'Media', null],
@@ -72,7 +72,7 @@
   ];
   function avisos(el) {
     AE.poner(el, h('h2', 'Cosas del material que conviene revisar'), h('p', 'Han aparecido al recalcular. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
-      AE.tabla(['Dónde', 'Qué pasa', 'Seguridad', ''], AVISOS.map(a => [h('b', a[0]), h('span', { html: AE.md(a[1]) }), a[2], a[3] ? h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio') : ''])),
+      h('div.avisos', AE.tabla(['Dónde', 'Qué pasa', 'Seguridad', ''], AVISOS.map(a => [h('b', a[0]), h('span', { html: AE.md(a[1]) }), a[2], a[3] ? h('a', { href: '#ejercicios-' + a[3] }, 'Ver ejercicio') : '']))),
       h('h2', { style: 'margin-top:44px' }, 'Suposiciones de los simuladores'), h('ul', SUPOSICIONES.map(x => h('li', { style: 'margin:7px 0;max-width:80ch' }, x))));
   }
   AE.montar({ id: '05', titulo: '05 · Multiprocesadores', color: '#c3a0ff', secciones: [
