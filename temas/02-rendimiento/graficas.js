@@ -56,10 +56,19 @@
         if (cfg.vt) svg.append(s('text', { x: X(cfg.vx) + (X(cfg.vx) > W / 2 ? -5 : 5), y: ms + 11, 'text-anchor': X(cfg.vx) > W / 2 ? 'end' : 'start' }, cfg.vt));
       }
       series.forEach((q, i) => svg.append(s('path', { d: q.pts.map((p, k) => `${k ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' '), fill: 'none', style: `stroke:${color(i)}`, class: 'linea' + (q.guion ? ' guion' : '') })));
-      (cfg.marcas || []).forEach(m => {
-        const c = s('circle', { cx: X(m.x), cy: Y(m.y), r: 5, class: 'punto' });
-        svg.append(c);
-        if (m.t) svg.append(s('text', { x: X(m.x) + (X(m.x) > W - md - 90 ? -8 : 8), y: Y(m.y) - 8, 'text-anchor': X(m.x) > W - md - 90 ? 'end' : 'start', class: 'fuerte' }, m.t));
+      // puntos destacados: cada nombre busca un hueco (arriba o abajo, a un lado u otro) para no pisar a otro
+      const marcas = cfg.marcas || [], ocupado = marcas.map(m => [X(m.x) - 6, Y(m.y) - 6, X(m.x) + 6, Y(m.y) + 6]);
+      const choca = q => q[0] < mi || q[2] > W - 2 || q[1] < 0 || q[3] > H - mb || ocupado.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]);
+      marcas.forEach(m => {
+        const px = X(m.x), py = Y(m.y);
+        svg.append(s('circle', { cx: px, cy: py, r: 5, class: 'punto' }));
+        if (!m.t) return;
+        const an = m.t.length * 7.6, sitios = [];
+        for (const dy of [-8, 18, -24, 34, -40, 50]) for (const lado of [1, -1]) sitios.push({ x: px + lado * 8, y: py + dy, lado });
+        const caja = q => [q.lado > 0 ? q.x : q.x - an, q.y - 11, q.lado > 0 ? q.x + an : q.x, q.y + 3];
+        const q = sitios.find(z => !choca(caja(z))) || sitios[0];
+        ocupado.push(caja(q));
+        svg.append(s('text', { x: q.x, y: q.y, 'text-anchor': q.lado > 0 ? 'start' : 'end', class: 'fuerte' }, m.t));
       });
       // nombres al final de cada línea, separados para que no se pisen
       if (series.length > 1) {

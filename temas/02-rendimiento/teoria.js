@@ -19,13 +19,13 @@
         ['La ley de Moore no es una ley física: es una tendencia industrial y [[económica]].', 'Tendencias · 3'],
         ['La regla se enunció como duplicar cada año (1965) y se corrigió a cada [[dos|2]] años (1975).', 'Tendencias · 3'],
         ['Hoy se duplican aproximadamente cada [[tres|3]] años.', 'Tendencias · 3'],
-        ['El menor crecimiento impulsa el paralelismo, la heterogeneidad y los [[aceleradores|acelerador]].', 'Tendencias · 3']],
+        ['Como ya no basta con esperar más transistores, se tira de paralelismo, chips heterogéneos y [[aceleradores|acelerador]].', 'Tendencias · 3']],
         ojo: ['La previsión para 2016 eran 18 720 millones. Un procesador doméstico de ese año se quedó en [[1750|1.750|1 750]].', 'Tendencias · 3'] },
       { t: 'Crecimiento compuesto', f: [
         ['Con una tasa anual r, tras n años el factor es (1 + r) elevado a [[n]].', 'E2_1 · ej. 1'],
         ['Un 42 % anual equivale a duplicar cada [[dos|2]] años.', 'E2_1 · ej. 1'],
         ['Duplicar cada dos años durante seis años multiplica por [[8|ocho]].', 'Tendencias · 3']],
-        ojo: ['La cifra de 18 720 millones sale de duplicar cada 18 meses: con dos años serían [[9360|9.360|9 360]].', 'Tendencias · 3'],
+        ojo: ['La cifra de 18 720 millones sale de duplicar cada 18 meses. Cálculo propio: con dos años serían 9 360.', 'Tendencias · 3'],
         extra: verSim('tendencias', 'Probar tasas en el simulador') }] },
 
     { t: 'Ancho de banda y latencia', pdf: 'Tendencias', idea: 'Se mueven muchos más datos por segundo, pero cada acceso sigue tardando casi lo mismo. Esa diferencia manda en el diseño.', bloques: [
@@ -36,15 +36,9 @@
       { t: 'Cuánto han mejorado', f: [
         ['En procesadores, el ancho de banda se multiplicó por decenas de miles (32 000 a 40 000). La latencia mejoró solo de 50 a [[90]] veces.', 'Apuntes 2 · p. 4'],
         ['Memoria y disco mejoraron su ancho de banda entre 400 y 2 400 veces. Su latencia, solo entre 8 y [[9]] veces.', 'Apuntes 2 · p. 4'],
-        ['La brecha de ancho de banda entre CPU, memoria y [[disco]] crece con el tiempo.', 'Tendencias · 5'],
-        ['Para esconder la espera se usan cachés, prefetching, predicción y [[multihilo|multithreading]].', 'Tendencias · 6']],
+        ['En datos por segundo, la CPU se aleja cada vez más de la memoria y del [[disco]].', 'Tendencias · 5'],
+        ['Para esconder la espera se usan cachés, prefetching, predicción y [[multihilo|multithreading|paralelismo]].', 'Tendencias · 6']],
         ojo: ['Las gráficas de evolución usan escala [[logarítmica]]: una recta es un crecimiento exponencial.', 'Tendencias · 5'] },
-      { t: 'Memorias', f: [
-        ['La SRAM, rápida y cara, se usa en las [[cachés|cache]]. La DRAM, en la memoria principal.', 'Apuntes 2 · p. 2'],
-        ['La DRAM necesita [[refresco|refrescarse|refrescar|refresh]] periódico: pierde la carga.', 'Apuntes 2 · p. 3'],
-        ['La DRAM ha evolucionado sobre todo en ancho de banda, más que en [[latencia]].', 'Apuntes 2 · p. 2'],
-        ['La memoria flash es [[no volátil|persistente]]: guarda los datos sin alimentación.', 'Apuntes 2 · p. 3'],
-        ['La flash hay que borrarla por [[bloques|bloque]] antes de reescribirla.', 'Apuntes 2 · p. 4']] },
       { t: 'La presión sobre la memoria', f: [
         ['Con la CPU doblando cada cinco años y el ancho de banda subiendo un 50 %, la relación CPU / ancho de banda [[crece|sube|aumenta]].', 'E2_1 · ej. 2'],
         ['El tiempo de transferencia es datos partido por [[ancho de banda]].', 'E2_1 · ej. 2'],
@@ -53,21 +47,23 @@
     { t: 'Potencia, TDP y energía', pdf: 'Tendencias', idea: 'La potencia dimensiona la fuente y el ventilador. La energía es lo que se paga y lo que gasta la batería. No son lo mismo.', bloques: [
       { t: 'TDP y potencia máxima', f: [
         ['La potencia térmica de diseño (TDP) se usa para dimensionar la [[refrigeración|disipación|enfriamiento]].', 'Tendencias · 7'],
-        ['El TDP se puede superar durante intervalos [[limitados|cortos]].', 'Tendencias · 7'],
+        ['El TDP se puede superar durante intervalos [[limitados|cortos|breves]].', 'Tendencias · 7'],
         ['Con temperaturas altas el hardware baja frecuencia, voltaje o [[actividad]].', 'Tendencias · 7'],
         ['Como regla práctica, el pico de potencia es el TDP por [[1,5|1.5]].', 'Tendencias · 7'],
-        ['La fuente de alimentación se dimensiona para la potencia [[máxima]].', 'Tendencias · 7']] },
+        ['La fuente de alimentación se dimensiona para la potencia [[máxima|pico]].', 'Tendencias · 7']] },
       { t: 'Energía', f: [
         ['La energía suma la potencia a lo largo del [[tiempo]].', 'Tendencias · 7'],
         ['Un vatio es un julio por [[segundo|s]].', 'Tendencias · 7'],
-        ['Una ejecución más rápida puede gastar menos [[energía]] aunque use más potencia.', 'Tendencias · 7'],
+        ['Correr más puede salir a cuenta: más vatios durante menos tiempo a veces suman menos [[energía]].', 'Tendencias · 7'],
         ['Con 1,5 veces la potencia y la quinta parte del tiempo, la energía queda en el [[30|30 %]] %.', 'Tendencias · 8'],
         ['Para consumo y tiempo a la vez se usa el producto [[energía–tiempo|energia-tiempo|EDP]].', 'Tendencias · 8']],
         ojo: ['Comparar solo potencias engaña. Hace falta E = P · [[t|tiempo]].', 'Tendencias · 8'] },
       { t: 'El muro de la potencia', f: [
         ['El Intel 80386 gastaba 2 W (1986); un i7-6700K, [[95]] W (2015).', 'Tendencias · 11'],
         ['El límite de disipación que frenó la frecuencia se llama power [[wall]].', 'Tendencias · 11'],
-        ['La frecuencia creció un 40 % al año hasta 2003 y después apenas un [[2]] % al año.', 'Tendencias · 12'],
+        ['De 1978 a finales de los 80 la frecuencia subió un [[15|15 %]] % al año.', 'Tendencias · 12'],
+        ['Desde entonces y hasta 2003, un [[40|40 %]] % al año.', 'Tendencias · 12'],
+        ['Después de 2003, apenas un [[2|2 %]] % al año.', 'Tendencias · 12'],
         ['Ese estancamiento de la frecuencia se llama frequency [[wall]].', 'Tendencias · 12']] }] },
 
     { t: 'Potencia dinámica y estática', pdf: 'Tendencias', idea: 'La dinámica se gasta al conmutar. La estática se gasta por estar encendido. Con el voltaje bajan las dos.', bloques: [
@@ -93,7 +89,7 @@
 
     { t: 'Técnicas de eficiencia', pdf: 'Tendencias', idea: 'Apagar lo que no se usa y correr solo lo deprisa que haga falta.', bloques: [
       { t: 'Apagar', f: [
-        ['Clock gating detiene el [[reloj|clock]] de las unidades inactivas.', 'Tendencias · 13'],
+        ['Si un bloque no tiene trabajo, el clock gating le corta el [[reloj|clock]].', 'Tendencias · 13'],
         ['Power gating desconecta la [[alimentación|corriente]] y así reduce las fugas.', 'Tendencias · 13'],
         ['El power gating añade [[latencia]] de reactivación.', 'Tendencias · 13'],
         ['Cuanto más dura la [[inactividad]], más profundo es el estado de reposo.', 'Tendencias · 13'],
@@ -107,14 +103,14 @@
 
     { t: 'Coste y yield', pdf: 'Tendencias', idea: 'El chip cuesta más que su silicio, y cuanto más grande es, peor sale.', bloques: [
       { t: 'Qué se paga', f: [
-        ['Además del silicio se pagan la placa, la memoria, el encapsulado, el montaje, las pruebas y el [[desarrollo]].', 'Tendencias · 15'],
+        ['Además del silicio se pagan la placa, la memoria, el encapsulado, el montaje, las pruebas y el [[desarrollo|refrigeración]].', 'Tendencias · 15'],
         ['Una caché mayor mejora las prestaciones, pero aumenta el área y el [[coste|costo]].', 'Tendencias · 15'],
         ['El coste de un circuito integrado suma dado, prueba y encapsulado, y lo divide por el [[yield|rendimiento]] final.', 'Tendencias · 15']],
         extra: caja('Coste del CI = (dado + prueba del dado + encapsulado y prueba final) / yield de la prueba final') },
       { t: 'Cómo baja', f: [
         ['Cómo baja con el tiempo lo que cuesta cada unidad es la curva de [[aprendizaje]].', 'Tendencias · 16'],
         ['Experiencia, automatización y menos [[defectos]] bajan el coste.', 'Tendencias · 16'],
-        ['Yield: de todos los circuitos de una oblea, qué parte sale [[funcionales|funcional]].', 'Tendencias · 16'],
+        ['Yield: de todos los circuitos de una oblea, qué parte sale [[funcional|funcionales]].', 'Tendencias · 16'],
         ['Un chip grande tiene más fácil caer en un defecto, así que cada uno bueno sale más [[caro]].', 'Tendencias · 16'],
         ['Más volumen reparte los costes [[fijos]] y baja el precio unitario.', 'Tendencias · 16'],
         ['En centros de datos, energía, refrigeración, mantenimiento y espacio pueden pesar tanto como la [[compra|adquisición]].', 'Tendencias · 16'],
@@ -124,7 +120,7 @@
 
     { t: 'Fiabilidad y disponibilidad', pdf: 'Apuntes 2', idea: 'Fiabilidad: aguantar sin fallar un periodo. Disponibilidad: estar funcionando cuando te preguntan.', bloques: [
       { t: 'Fiabilidad', f: [
-        ['La fiabilidad es la probabilidad de funcionar bien durante un [[periodo|intervalo]], en unas condiciones dadas.', 'Apuntes 2 · p. 8'],
+        ['La fiabilidad es la probabilidad de funcionar bien durante un [[periodo|intervalo|periodo de tiempo|intervalo de tiempo]], en unas condiciones dadas.', 'Apuntes 2 · p. 8'],
         ['Si X es el tiempo de vida, R(t) es la probabilidad de que X supere t. Al empezar vale [[1|uno]].', 'Apuntes 2 · p. 9'],
         ['Con tasa de fallos constante la fiabilidad es [[exponencial]].', 'Apuntes 2 · p. 9'],
         ['Un sistema en **serie** falla si falla cualquiera: su fiabilidad es el [[producto|multiplicación]].', 'Apuntes 2 · p. 9'],
@@ -146,10 +142,10 @@
 
     { t: 'Métricas de rendimiento', pdf: 'Rendimiento', idea: 'Rápido puede querer decir «responde antes» o «hace más trabajo por hora». Primero hay que decidir cuál.', bloques: [
       { t: 'Qué se mide', f: [
-        ['En aplicaciones interactivas importa la [[latencia]]; en servicios, el throughput.', 'Rendimiento · 2'],
+        ['En aplicaciones interactivas importa la [[latencia|tiempo de respuesta]]; en servicios, el throughput.', 'Rendimiento · 2'],
         ['El throughput son trabajos completados por unidad de [[tiempo]].', 'Rendimiento · 2'],
         ['Latencia y throughput pueden moverse en sentido [[opuesto|contrario]].', 'Rendimiento · 2'],
-        ['El rendimiento depende del hardware, del software y de la [[carga de trabajo|carga]].', 'Rendimiento · 2']] },
+        ['Una misma máquina rinde distinto según lo que le pidas: la [[carga de trabajo|carga]] pesa tanto como el hardware y los programas.', 'Rendimiento · 2']] },
       { t: 'Rendimiento y aceleración', f: [
         ['El rendimiento es el [[inverso]] del tiempo de ejecución.', 'Rendimiento · 3'],
         ['Decir que B corre n veces más que A es que n = tiempo de A / tiempo de [[B]].', 'Rendimiento · 3'],
@@ -165,10 +161,10 @@
       { t: 'Qué son', f: [
         ['Un benchmark ejecuta un trabajo [[definido|definida|fijo]] para poder comparar cifras.', 'Rendimiento · 5'],
         ['Caracteriza el sistema en un [[dominio]], no da una cifra universal.', 'Rendimiento · 5'],
-        ['La clasificación puede cambiar según la [[carga]].', 'Rendimiento · 5']] },
+        ['La clasificación puede cambiar según la [[carga|carga de trabajo|dominio]].', 'Rendimiento · 5']] },
       { t: 'Tipos', f: [
         ['Un [[kernel|kernels|núcleo]] es un trozo crítico sacado de su programa.', 'Rendimiento · 6'],
-        ['Los programas de [[juguete]] son simples y poco representativos.', 'Rendimiento · 6'],
+        ['Los programitas de [[juguete]] caben en una página y dicen poco de una aplicación real.', 'Rendimiento · 6'],
         ['Un benchmark [[sintético|sintetico]] se inventa para parecerse a programas reales.', 'Rendimiento · 6'],
         ['Cuanto más artificial es la prueba, menor es su [[generalización]].', 'Rendimiento · 6']] },
       { t: 'Suites', f: [
@@ -181,27 +177,27 @@
       { t: 'La idea', f: [
         ['Acelerar una zona no acelera en la misma medida el [[programa|aplicación]] entero.', 'Rendimiento · 10'],
         ['Sirve igual para repartir en hilos, mejorar la memoria, el procesador o la [[E/S|entrada/salida]].', 'Rendimiento · 10'],
-        ['La aceleración es tiempo original partido por tiempo [[mejorado|nuevo]].', 'Rendimiento · 11'],
+        ['La aceleración es tiempo original partido por tiempo [[mejorado|nuevo|final]].', 'Rendimiento · 11'],
         ['Una aceleración menor que 1 es una [[degradación|empeoramiento]].', 'Rendimiento · 11'],
         ['Los dos sistemas tienen que hacer exactamente el mismo [[trabajo]].', 'Rendimiento · 11']] },
       { t: 'La fórmula', f: [
         ['F es la fracción mejorable del [[tiempo]] de ejecución.', 'Rendimiento · 12'],
         ['El nuevo tiempo de la parte mejorable es F · T / [[SM]].', 'Rendimiento · 12'],
         ['La parte no mejorable sigue costando (1 − F) · T.', 'Rendimiento · 12'],
-        ['El límite, con una mejora infinita, es 1 / ([[1-F|1−F]]).', 'Rendimiento · 13'],
-        ['Con tamaño de problema fijo se llama [[strong scaling|escalado fuerte]].', 'Rendimiento · 13']],
+        ['El límite, con una mejora infinita, es 1 / ([[1-F|1−F|1 - F|1 − F]]).', 'Rendimiento · 13'],
+        ['Con tamaño de problema fijo se llama [[strong scaling|escalado fuerte|escalabilidad fuerte]].', 'Rendimiento · 13']],
         extra: caja('S = 1 / ((1 − F) + F / SM)', 'S máximo = 1 / (1 − F)') },
       { t: 'Qué implica', f: [
         ['Con un 90 % de cómputo que mejora 5 veces, el servidor entero mejora [[3,57|3.57]].', 'Rendimiento · 14'],
         ['Con F = 0,8 el máximo es [[5|cinco]].', 'Rendimiento · 15'],
         ['Aumentar la parte paralelizable puede aportar más que añadir [[procesadores|procesador]].', 'Rendimiento · 15'],
-        ['Comunicación, sincronización y [[desequilibrio]] reducen la aceleración real.', 'Rendimiento · 15'],
+        ['En la práctica se acelera menos: los hilos se comunican, se esperan y el reparto sale con [[desequilibrio|desbalanceo]].', 'Rendimiento · 15'],
         ['Primero mide dónde se va el [[tiempo]]; después decide qué rediseñar.', 'Rendimiento · 16'],
         ['Arreglado un cuello de botella, suele aparecer el [[siguiente]].', 'Rendimiento · 16']] },
       { t: 'Varias mejoras distintas', f: [
-        ['Si trozos de la parte mejorable aceleran distinto, cada trozo se divide por [[su|su propia]] aceleración.', 'Apuntes 2.2 · p. 4'],
+        ['Si hay trozos que aceleran distinto, cada uno se divide por su propia [[aceleración|mejora]].', 'Apuntes 2.2 · p. 4'],
         ['En junio de 2025 se divide por 2 la coma flotante y por [[4|cuatro]] el resto del paralelo.', 'Junio 2025 · P1']],
-        ojo: ['La parte que no se reparte entre núcleos no mejora al añadirlos, aunque el disco u otra mejora sí la [[acelere|acelerar]].', 'E2_2 · ej. 1'],
+        ojo: ['Lo que no se reparte entre núcleos no mejora al añadir más [[núcleos|procesadores]], aunque otra cosa (un SSD) sí lo acelere.', 'E2_2 · ej. 1'],
         extra: verSim('amdahl', 'Amdahl por partes') }] },
 
     { t: 'Eficiencia y Gustafson', pdf: 'Rendimiento', idea: 'La eficiencia dice cuánto aprovechas cada procesador. Gustafson pregunta otra cosa: cuánto trabajo más puedes hacer.', bloques: [
@@ -214,30 +210,24 @@
       { t: 'Gustafson', f: [
         ['Quien tiene más máquina suele resolver problemas más [[grandes|grande]].', 'Rendimiento · 19'],
         ['S = M − (1 − F) · (M − [[1|uno]]).', 'Rendimiento · 19'],
-        ['1 − F es la parte no [[paralelizable]].', 'Rendimiento · 19'],
-        ['También se llama [[weak scaling|escalado débil]].', 'Rendimiento · 19']] },
+        ['1 − F es la parte no [[paralelizable|paralela]].', 'Rendimiento · 19'],
+        ['También se llama [[weak scaling|escalado débil|escalabilidad débil]].', 'Rendimiento · 19']] },
       { t: 'Compararlas', f: [
         ['Amdahl supone que el tamaño del problema es [[constante|fijo]].', 'E2_2 · ej. 2'],
         ['Con F = 0,8, la eficiencia de Gustafson tiende a [[0,8|80 %|80%]].', 'E2_2 · ej. 3'],
         ['Pasar de 10 a 100 procesadores con F = 0,8 sube la aceleración poco y hunde la [[eficiencia]].', 'E2_2 · ej. 3']],
         extra: verSim('escalado', 'Comparar las curvas') }] },
 
-    { t: 'Ecuación de la CPU y CPI', pdf: 'L3_3', idea: 'Tiempo = instrucciones · ciclos por instrucción · periodo. Las tres cosas, y todas a la vez.', bloques: [
-      { t: 'La ecuación', f: [
-        ['El tiempo de un programa son sus ciclos partidos por la [[frecuencia]].', 'L3_3 · 2'],
-        ['Más frecuencia no siempre reduce el tiempo: el hardware puede necesitar más [[ciclos]].', 'L3_3 · 2'],
+    { t: 'Ecuación de la CPU y CPI', pdf: 'L3_3', idea: 'Tiempo = instrucciones · ciclos por instrucción · periodo. Para este tema importa sobre todo no confundir instrucciones con tiempo.', bloques: [
+      { t: 'Lo justo de la ecuación', f: [
         ['CPI son los ciclos partidos por el número de [[instrucciones|IC]].', 'L3_3 · 3'],
         ['T = IC · CPI · [[periodo|T]].', 'L3_3 · 3'],
-        ['Reducir un 10 % cualquiera de los tres reduce un [[10|10 %]] % el tiempo, si los otros no cambian.', 'L3_3 · 4'],
-        ['Los factores interactúan: bajar IC puede subir el [[CPI]] o el periodo.', 'L3_3 · 4']],
+        ['El CPI global pondera cada clase por su fracción de [[instrucciones]].', 'L3_3 · 5']],
         extra: caja('t = IC · CPI / f') },
-      { t: 'Por clases', f: [
-        ['Los ciclos son la suma de IC de cada clase por su [[CPI]].', 'L3_3 · 5'],
-        ['El CPI global es la media ponderada por la fracción de [[instrucciones]] de cada clase.', 'L3_3 · 5'],
-        ['Acelerar toda la coma flotante (CPI 1,6225) gana a acelerar mucho solo la raíz cuadrada (CPI [[1,6375|1.6375]]).', 'L3_3 · 7'],
+      { t: 'Tiempo frente a instrucciones', f: [
         ['La fracción de **tiempo** de una clase es su % de instrucciones por su CPI, partido por el [[CPI]] medio.', 'Enero 2026 · C7']],
         ojo: ['En Amdahl, F es fracción de [[tiempo]], no de instrucciones. Solo coinciden si todas las clases tienen el mismo CPI.', 'Enero 2026 · C7'],
-        extra: verSim('cpi', 'CPI por clases') }] },
+        extra: () => h('div.fila', verSim('cpi', 'CPI por clases')(), h('a.boton', { href: '../03-cpu/index.html#teoria-3' }, 'La ecuación, en la web 03')) }] },
 
     { t: 'Roofline (solo en examen)', pdf: 'Enero 2025', idea: 'Visto solo en examen. Un programa está limitado por la memoria o por el cálculo, según cuántas operaciones hace por cada byte.', bloques: [
       { t: 'Lo que ha preguntado el examen', f: [

@@ -79,6 +79,10 @@ test('Tendencias · 3, 8 y 10', () => {
 });
 test('Coste: Tendencias · 15', () => { casi(T.circuito(10, 2, 3, .75), 20); });
 
+test('Caso «C4 con CPI distintos»: mismo CPI medio 1,5 y S = 1,154', () => {
+  const c = [[20, 3], [15, 2], [40, .75], [25, 1.2]].map(([pct, cpi], i) => ({ t: 'c' + i, pct, cpi })), r = T.acelerarClase(c, 2, 3, { ic: 2e6, f: 2e9 });
+  casi(r.base.cpi, 1.5); casi(r.nueva.cpi, 1.3); A.equal(redondo(r.S, 3), 1.154);
+});
 /* ── Segunda implementación y propiedades, con casos al azar ── */
 test('Amdahl frente a repartir unidades de trabajo entre procesadores', () => {
   for (let i = 0; i < VECES; i++) {
@@ -194,11 +198,12 @@ test('Coste: el yield baja y el coste sube con el área y los defectos', () => {
 });
 test('Entradas absurdas: mensaje claro', () => {
   A.throws(() => T.partes([{ t: 'a', p: 50, par: false, vel: 1 }]), /suman 50/);
-  A.throws(() => T.partes([{ t: 'a', p: 100, par: false, vel: 0 }]), /factor/);
+  A.throws(() => T.partes([{ t: 'a', p: 100, par: false, vel: 0 }]), /factor.*mayor que 0/);
   A.throws(() => T.porClases([{ t: 'a', pct: 100, cpi: NaN }]), /CPI/);
   A.throws(() => T.cpiResto(1, [{ pct: 50, cpi: 5 }]), /negativo/);
   A.throws(() => T.cpiResto(1, [{ pct: 100, cpi: 1 }]), /100 %/);
-  A.throws(() => T.mttfDeFit(0), /FIT/);
+  A.throws(() => T.mttfDeFit(0), /FIT.*mayor que 0/);
+  A.throws(() => T.disponibilidad(0, 1), /mayor que 0/);
   A.throws(() => T.compuesto([[]]), /componente/);
   A.throws(() => T.coste({ oblea: 1, diam: 1, area: 5, defectos: 0, n: 1, prueba: 0, empaq: 0, yfinal: 1 }), /grande/);
   A.throws(() => T.roofline(0, 1, 1), /máximo/);

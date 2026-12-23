@@ -37,14 +37,10 @@
   /* [dónde, qué pasa, seguridad, ejercicio] */
   const AVISOS = [
     ['Enero 2026 · C7', 'El texto dice que se reduce «a la mitad», habla de «aceleración global de 4» y de «fracción mejorable de 0.05». El 4 es la mejora local y la fracción de tiempo es 1/6, que es lo que usa el cálculo. El resultado, 1,143, está bien. El CPI 5,06 es 5,07.', 'Alta', 'ene26c7'],
-    ['Enero 2025 · P1', 'Los 28 650 € salen de redondear A a 0,99427. Sin redondear son 28 635 €. El método está bien.', 'Alta: es un redondeo', 'ene25p1'],
-    ['E2_1 · ej. 3', 'Tras los dos apartados del enunciado hay un «Apartado 3» con 0,61 · 1,176 = 0,72. Son las cifras de una rebaja del 15 % (Tendencias · 10), no las de este ejercicio, que darían 0,49.', 'Alta', 'e213'],
-    ['E2_1 · ej. 3', 'Dice reducir la frecuencia «un 60 %» donde es «al 60 %».', 'Alta', 'e213'],
-    ['E2_1 · ej. 3', 'El enunciado supone que el tiempo se mantiene y el cálculo alternativo lo alarga. La energía por conmutación (0,49) y la potencia (0,294) no dependen de eso.', 'Media: se puede leer como dos casos', 'e213'],
-    ['E2_1 · ej. 4', 'El 47,5 % es correcto si la aplicación ocupa un núcleo cada vez. La deducción escrita pone un cociente al revés y define «E rendimiento» como los 8 núcleos para luego dividirlo entre 8.', 'Alta en la redacción. El resultado no es un error', 'e214'],
-    ['Junio 2026 · C4', 'Usa el 40 % de las instrucciones como fracción de tiempo. Solo vale si todas las clases tienen el mismo CPI, y no se dice.', 'Media: es una suposición no escrita, no un error', 'jun26c4'],
+    ['Junio 2026 · C4', 'Toma el 40 % de las instrucciones como fracción de tiempo. Eso supone que todas las clases tienen el mismo CPI, y la suposición no está escrita. Con los datos del enunciado no hay otra forma de resolverlo.', 'Media: es una suposición no escrita', 'jun26c4'],
     ['Enero 2025 · C1', 'Llama a MTTF «tiempo medio entre fallos». Es el tiempo medio hasta el fallo. La fórmula que da es correcta.', 'Media: es de vocabulario', 'ene25c1'],
-    ['Tendencias · 3', 'La previsión de 18 720 millones para 2016 supone duplicar cada 18 meses. Con la regla de dos años que da la misma diapositiva serían 9 360.', 'Media: es una previsión citada', 'moore'],
+    ['E2_1 · ej. 3', 'Dice reducir la frecuencia «un 60 %» donde es «al 60 %». Además, tras los dos apartados del enunciado hay un «apartado 3» con 0,61 · 1,176 = 0,72: son las cifras de otro ejemplo, una rebaja del 15 % (Tendencias · 10). Con los datos de este ejercicio sale 0,49.', 'Alta', 'e213'],
+    ['E2_1 · ej. 4', 'El 47,5 % es correcto comparando el mismo trabajo y contando solo energía dinámica. La deducción se lee mal: escribe E_rendimiento / E_eficiente = 0,25, que es el cociente al revés, y llama E_rendimiento al consumo de los 8 núcleos para luego dividirlo entre 8.', 'Alta en la redacción; el resultado no es un error', 'e214'],
   ];
   function avisos(el) {
     AE.poner(el, h('h2', 'Cosas del material que conviene revisar'), h('p', 'Al recalcular los ejercicios han aparecido estas diferencias. Pregúntalas en clase antes de darlas por erratas: puede haber una suposición que no esté escrita.'),
