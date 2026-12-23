@@ -5,7 +5,7 @@
 | 03 CPU | sí | motores 34/34, navegador 105/105 | hecha, con todo corregido | sí |
 | 04 Memoria caché | sí | motores 26/26, navegador 179/179 | hecha, con todo corregido | no hacía falta |
 | 05 Multiprocesadores | en marcha | — | — | — |
-| 02 Rendimiento y energía | en marcha | — | — | — |
+| 02 Rendimiento y energía | sí | motores 31/31, navegador 213/213 | hecha, con todo corregido | no hacía falta |
 | 07 Laboratorios y práctica | en marcha | — | — | — |
 | 06 Infraestructuras | en marcha | — | — | — |
 | 01 Introducción | sí | motores 11/11, navegador 103/103 | hecha, con todo corregido | no hacía falta |
@@ -30,3 +30,9 @@
 - La revisión no encontró ningún resultado erróneo. Comparó las cachés, el búfer y los tiempos con implementaciones propias en más de 50 000 casos y compiló el código de las transformaciones.
 - E4_3 no tiene solución oficial. Sale 5/56, 1 y 5/56 en el ejercicio 1, y 13/28, 5/26 y 5/56 en el 2, leyendo `d` una vez por vuelta.
 - Corregidos dos textos, controles que bloqueaban el simulador y avisos que no eran errores.
+
+### 02 Rendimiento y energía
+- 13 unidades, 10 simuladores, 20 ejercicios y 15 preguntas.
+- La revisión recalculó los 20 ejercicios y comparó los motores en 50 000 rondas al azar, sin discrepancias.
+- Corregidos un CPI medio mal puesto, resultados que se veían antes de empezar y la evolución de la frecuencia (un 15 % al año hasta finales de los 80 y un 40 % después).
+- De nueve avisos quedan cinco. Dos de la primera lectura estaban mal y se han rehecho.

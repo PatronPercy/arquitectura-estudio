@@ -8,7 +8,7 @@ El progreso se guarda solo en tu navegador.
 | | Web | Estado |
 |---|---|---|
 | 01 | [Introducción](temas/01-introduccion/index.html) | hecha |
-| 02 | Rendimiento y energía | pendiente |
+| 02 | [Rendimiento y energía](temas/02-rendimiento/index.html) | hecha |
 | 03 | [CPU](temas/03-cpu/index.html) | hecha |
 | 04 | [Memoria caché](temas/04-cache/index.html) | hecha |
 | 05 | Multiprocesadores | pendiente |
